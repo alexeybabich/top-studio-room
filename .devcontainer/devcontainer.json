@@ -1,0 +1,9 @@
+{
+  "name": "TOP Studio · Просмотр",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+  "forwardPorts": [8186],
+  "portsAttributes": {
+    "8186": { "label": "План мастерской", "onAutoForward": "openBrowser" }
+  },
+  "postStartCommand": "nohup python3 -m http.server 8186 --bind 127.0.0.1 --directory dist >/tmp/top-studio-preview.log 2>&1 </dev/null &"
+}
