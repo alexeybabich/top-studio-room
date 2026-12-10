@@ -17,11 +17,16 @@ const git = (...args) => execute('git', args, {cwd, timeout: 18000,
 const revision = bytes => '"' + createHash('sha256').update(bytes).digest('hex') + '"';
 const within = (v, low, high) => Number.isFinite(v) && v >= low && v <= high;
 function valid(layout) {
-  if (!within(layout?.room?.reception, 1, 9.6) || !within(layout.room.height, 2.1, 8)) return false;
+  const room = layout?.room;
+  if (!room) return false;
+  const length = room.totalLength ?? 11.6, width = room.width ?? 6.5;
+  if (!within(length,4,100) || !within(width,3,100) ||
+      !within(room.reception,1,length-2) || !within(room.height,2.1,8)) return false;
   if (!layout.placements || Object.keys(layout.placements).length !== 5) return false;
   return [1,2,3,4,5].every(id => {
     const item = layout.placements[id];
-    return within(item?.x, 0, 6.5) && within(item.position, 0, 1) &&
+    return within(item?.x, 0, width) && within(item.position, 0, 1) &&
+      (item.placed === undefined || typeof item.placed === 'boolean') &&
       Number.isInteger(item.turns) && within(item.turns, 0, 3);
   });
 }
