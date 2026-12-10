@@ -2,36 +2,31 @@
 const canvas = document.querySelector('#scene');
 const ctx = canvas.getContext('2d');
 const form = document.querySelector('#form');
-const footprint = {length:11.6,width:6.5};
-const defaults = {reception:2.4,height:2.6};
-const key = 'top-studio-room-02';
-function roomSizes(values) {
-  return {...values,length:footprint.length-values.reception,width:footprint.width,frontWidth:footprint.width};
-}
+const initialDocument = document.documentElement.cloneNode(true);
+const sourceScript = document.currentScript;
 const bundled = JSON.parse(document.querySelector('#bundledLayout')?.textContent || 'null');
-const viewerOnly = !!bundled || location.hostname !== '127.0.0.1';
-let sizes = roomSizes(bundled?.room || defaults);
-function valid(config) {
-  return Object.keys(defaults).every(k => Number.isFinite(config[k]) &&
-    config[k] >= Number(form.elements.namedItem(k).min) && config[k] <= Number(form.elements.namedItem(k).max));
+const localProject = !bundled && location.hostname === '127.0.0.1';
+const defaults = {totalLength:11.6,width:6.5,reception:2.4,height:2.6};
+function roomSizes(values) {
+  const room = {...defaults,...values};
+  return {...room,length:room.totalLength-room.reception,frontWidth:room.width};
 }
-if (!viewerOnly) try {
-  const known = JSON.parse(localStorage.getItem(key) || localStorage.getItem('top-studio-room-01'));
-  if (known && valid(known)) sizes = roomSizes({reception:known.reception,height:known.height});
-} catch {}
-for (const k of Object.keys(defaults)) form.elements.namedItem(k).value = sizes[k];
-form.onsubmit = event => {
-  event.preventDefault();
-  if (viewerOnly) return;
-  const next = Object.fromEntries(Object.keys(defaults).map(k => [k,form.elements.namedItem(k).valueAsNumber]));
-  if (!valid(next)) return;
-  sizes = roomSizes(next);
-  try {
-    localStorage.setItem(key,JSON.stringify(next));
-    statusText('Размеры сохранены в этом браузере.');
-  } catch {statusText('Размеры применены для этого просмотра.');}
-  persistProject();
-  redraw();
+let sizes = roomSizes(bundled?.room);
+function valid(config) {
+  if (!config) return false;
+  const room=roomSizes(config);
+  return room.length>=2 && Object.keys(defaults).every(k=>{
+    const field=form.elements.namedItem(k);
+    return Number.isFinite(room[k]) && room[k]>=Number(field.min) && room[k]<=Number(field.max);
+  });
+}
+function fillSettings(){for(const k of Object.keys(defaults)) form.elements.namedItem(k).value=sizes[k];}
+fillSettings();
+form.onsubmit=e=>{
+  e.preventDefault();
+  const next=Object.fromEntries(Object.keys(defaults).map(k=>[k,form.elements.namedItem(k).valueAsNumber]));
+  if(!valid(next)){statusText('Оставь для цеха не менее двух метров длины.');return;}
+  sizes=roomSizes(next);statusText('Размеры применены.');persistProject();redraw();
 };
 function statusText(s){document.querySelector('#status').textContent=s;}
 const fmt = n => Number(n.toFixed(2)).toLocaleString('ru-RU');
@@ -156,7 +151,7 @@ function plan(){
   polygon([[w*.32,0,b-.2],[w*.59,0,b-.2],[w*.59,0,b-.07],[w*.32,0,b-.07]],'#b5bdb1','#737f72');
   dim([-.48,0,r],[-.48,0,b],fmt(l)+' м',true);dim([-.48,0,0],[-.48,0,r],fmt(r)+' м',true);
   dim([0,0,b+.53],[w,0,b+.53],fmt(w)+' м');dim([0,0,-.56],[f,0,-.56],fmt(f)+' м');
-  dim([w+.58,0,0],[w+.58,0,b],fmt(footprint.length)+' м',true);
+  dim([w+.58,0,0],[w+.58,0,b],fmt(sizes.totalLength)+' м',true);
 }
 // X is measured from the left wall, Z from reception toward the rear opening.
 // Body dimensions are placeholders until the actual machines have been selected.
@@ -167,12 +162,18 @@ const equipment=[
   {id:4,name:'table',length:2.50,depth:1.30,height:.90,alongZ:true,x:2.25,position:.40},
   {id:5,name:'uvPrinter',length:1.30,depth:1.05,height:1.397,alongZ:false,x:1.75,position:.03}
 ];
-const placementKey='top-studio-machine-positions-01';
-let placements={...bundled?.placements};
-let selectedId=null;
-const machineButtons=Array.from(document.querySelectorAll('[data-machine]'));
+const labels=['CO₂-лазер','Рулонный принтер','Ручной ламинатор','Монтажный стол','УФ-принтер'];
+const descriptions=['Поле 130 × 90 см','Рулон 130 см','Рулон 130 см','Столешница 130 × 250 см','Mutoh XpertJet 461UF · с тумбой'];
+let placements={...bundled?.placements},selectedId=null;
+const machineButtons=equipment.map(m=>{
+  const b=document.createElement('button');
+  b.type='button';b.dataset.machine=m.id;
+  b.innerHTML='<b>'+m.id+'</b><span>'+labels[m.id-1]+'<small>'+descriptions[m.id-1]+'</small></span><i aria-hidden="true">⠿</i>';
+  document.querySelector('#items').append(b);
+  return b;
+});
 const rotateButton=document.querySelector('#rotateMachine');
-if (!viewerOnly) try {const saved=JSON.parse(localStorage.getItem(placementKey));if(saved && typeof saved==='object')placements={...placements,...saved};}catch{}
+let hitFaces=[],hitLabels=[];
 function machines(){
   return equipment.map(m=>{
     const saved=placements[m.id];
@@ -247,17 +248,20 @@ function machineMesh(m){
   }
 }
 function drawMachines(){
-  const items=machines(),overlap=items.some((a,i)=>a.z+a.d>footprint.length+.001 ||
+  const items=machines().filter(m=>placements[m.id]?.placed!==false),overlap=items.some((a,i)=>a.z+a.d>sizes.totalLength+.001 ||
     items.slice(i+1).some(b=>a.x<b.x+b.w && b.x<a.x+a.w && a.z<b.z+b.d && b.z<a.z+a.d));
   const note=document.querySelector('#fitNote');
   note.hidden=!overlap;
   note.textContent=overlap?'В этом положении корпуса пересекаются либо выходят за границу цеха. Проверь план сверху.':'';
   faces=[];
-  items.forEach(machineMesh);
+  for(const item of items){const start=faces.length;machineMesh(item);for(let i=start;i<faces.length;i++)faces[i].id=item.id;}
   faces.sort((a,b)=>a.sort-b.sort);
-  for(const f of faces)polygon(f.p,f.color,f.edge,.65);
+  hitFaces=faces.map(f=>({points:f.p.map(project),id:f.id}));
+  for(const f of faces)polygon(f.p,f.color, f.id===selectedId?'#ab631f':f.edge,f.id===selectedId?1.3:.65);
+  hitLabels=[];
   for(const m of items){
     const [x,y]=project([m.x+m.w/2,m.height+.06,m.z+m.d/2]);
+    hitLabels.push({x,y,id:m.id});
     ctx.beginPath();ctx.arc(x,y,10,0,2*Math.PI);ctx.fillStyle=m.id===selectedId?'#a34718':'#263b31';ctx.fill();
     ctx.strokeStyle='#f5f7f1';ctx.lineWidth=1.4;ctx.stroke();
     ctx.fillStyle='white';ctx.font='600 12px "Segoe UI",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(m.id),x,y);
@@ -281,32 +285,88 @@ function redraw(){
   floor(f,0,r,.6,'#f4f4ed','#b8c0b6');floor(w,r,r+l,.4,'#d2c9b5','#aca693');
   faces=[];
   if(topView)plan();else architecture();
-  drawMachines();tag('Ресепшн',[f*.53,.04,r*.53]);
+  drawMachines();refreshSelection();tag('Ресепшн',[f*.53,.04,r*.53]);
 }
 function mode(isTop){
   topView=isTop;zoom=1;document.querySelector('#three').setAttribute('aria-pressed',String(!isTop));
   document.querySelector('#two').setAttribute('aria-pressed',String(isTop));
   document.querySelector('#viewLabel').textContent=isTop?'План сверху':'3D · стены в разрезе';
-  document.querySelector('#hint').textContent=isTop?'Перетащи оборудование на плане, чтобы изменить расстановку.':'Вращение — перетаскиванием. Перемещать оборудование можно на плане сверху.';
-  if (viewerOnly) document.querySelector('#hint').textContent = isTop ? 'Выбери предмет, чтобы увидеть его поворот.' : 'Перетаскивай, чтобы осмотреть помещение.';
+  document.querySelector('#hint').textContent=isTop?'Перетащи предмет из списка или передвинь его на плане.':'Перетаскивай для обзора. Нажми на станок, чтобы узнать его габариты.';
+  for(const button of machineButtons) button.classList.toggle('drag',isTop);
   canvas.style.cursor=isTop?'default':'grab';redraw();
 }
 function magnify(factor){zoom=Math.max(.65,Math.min(2.6,zoom*factor));redraw();}
-function selectMachine(id){
-  selectedId=id;
-  const m=machines().find(item=>item.id===id);
-  for(const button of machineButtons)button.setAttribute('aria-pressed',String(Number(button.dataset.machine)===id));
-  rotateButton.disabled=viewerOnly || !m;
-  document.querySelector('#rotationStatus').textContent=m?'Объект № '+id+' · поворот '+(90*m.turns)+'°':'Выбери объект на плане или в списке';
-  redraw();
+function sideTab(settings){
+  document.querySelector('#inventory').hidden=settings;document.querySelector('#settings').hidden=!settings;
+  document.querySelector('#itemsTab').setAttribute('aria-pressed',String(!settings));
+  document.querySelector('#settingsTab').setAttribute('aria-pressed',String(settings));
 }
-for(const button of machineButtons)button.onclick=()=>selectMachine(Number(button.dataset.machine));
-function savePlacements(){
-  try{localStorage.setItem(placementKey,JSON.stringify(placements));}catch{}
-  persistProject();
+document.querySelector('#itemsTab').onclick=()=>sideTab(false);
+document.querySelector('#settingsTab').onclick=()=>sideTab(true);
+function refreshSelection(){
+  const m=machines().find(item=>item.id===selectedId);
+  for(const button of machineButtons){
+    button.setAttribute('aria-pressed',String(Number(button.dataset.machine)===selectedId));
+    button.querySelector('i').textContent=placements[button.dataset.machine]?.placed===false?'+':topView?'⠿':'';
+  }
+  document.querySelector('#info').hidden=!m;
+  const placed=m && placements[m.id]?.placed!==false;
+  rotateButton.hidden=!(topView && placed);
+  if(!m)return;
+  document.querySelector('#itemName').textContent=labels[m.id-1];
+  document.querySelector('#itemSize').textContent=[m.length,m.depth,m.height].map(v=>fmt(v*100)).join(' × ');
+  document.querySelector('#rotationStatus').textContent=placed?'Поворот '+(90*m.turns)+'°':'В списке оборудования';
+  const toggle=document.querySelector('#togglePlaced');toggle.hidden=!topView;
+  toggle.textContent=placed?'Убрать с плана':'Поставить на план';
+  if(topView && placed){
+    const [x,y]=project([m.x+m.w/2,0,m.z+m.d]);
+    rotateButton.style.left=Math.max(34,Math.min(cw-34,x))+'px';
+    rotateButton.style.top=Math.max(34,Math.min(ch-45,y-4))+'px';
+  }
+}
+function selectMachine(id){selectedId=id;sideTab(false);redraw();}
+function savePlacements(){persistProject();}
+function place(m,x,z){
+  placements[m.id]={turns:m.turns,x:Math.max(0,Math.min(sizes.width-m.w,x)),
+    position:Math.max(0,Math.min(1,(z-sizes.reception)/Math.max(.001,sizes.length-m.d)))};
+}
+document.querySelector('#togglePlaced').onclick=()=>{
+  const m=machines().find(item=>item.id===selectedId);if(!m||!topView)return;
+  if(placements[m.id]?.placed===false)place(m,m.x,m.z);
+  else placements[m.id]={...placements[m.id],placed:false};
+  redraw();savePlacements();
+};
+for(const button of machineButtons){
+  const id=Number(button.dataset.machine);
+  button.onclick=()=>selectMachine(id);
+  let drag=null;
+  const ghost=document.querySelector('#ghost');
+  button.onpointerdown=e=>{
+    if(!topView||!e.isPrimary||e.button!==0)return;
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};button.setPointerCapture(e.pointerId);
+  };
+  button.onpointermove=e=>{
+    if(!drag||e.pointerId!==drag.id)return;
+    if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>4)drag.moved=true;
+    if(!drag.moved)return;
+    ghost.hidden=false;ghost.textContent=labels[id-1];
+    ghost.style.left=e.clientX+'px';ghost.style.top=e.clientY+'px';
+  };
+  button.onpointerup=e=>{
+    if(!drag||drag.id!==e.pointerId)return;
+    const rect=canvas.getBoundingClientRect();
+    if(topView&&drag.moved&&e.clientX>=rect.left&&e.clientX<=rect.right&&e.clientY>=rect.top&&e.clientY<=rect.bottom){
+      const [x,z]=planPoint(e),m=machines().find(item=>item.id===id);
+      if(x>=0&&x<=sizes.width&&z>=sizes.reception&&z<=sizes.totalLength){
+        place(m,x-m.w/2,z-m.d/2);selectMachine(id);savePlacements();
+      }
+    }
+    drag=null;ghost.hidden=true;
+  };
+  button.onlostpointercapture=()=>{drag=null;ghost.hidden=true;};
 }
 rotateButton.onclick=()=>{
-  if (viewerOnly) return;
+  if (!topView) return;
   const m=machines().find(item=>item.id===selectedId);
   if(!m)return;
   const newWidth=m.d,newDepth=m.w;
@@ -328,56 +388,66 @@ function planPoint(e){
   const box=canvas.getBoundingClientRect();
   return [midX+(e.clientX-box.left-ox)/scale,midZ-(e.clientY-box.top-oy)/scale];
 }
+function pick3D(e){
+  const box=canvas.getBoundingClientRect(),x=e.clientX-box.left,y=e.clientY-box.top;
+  for(const mark of [...hitLabels].reverse())if(Math.hypot(x-mark.x,y-mark.y)<=11)return mark.id;
+  for(let k=hitFaces.length-1;k>=0;k--){
+    const {points,id}=hitFaces[k];let inside=false;
+    for(let i=0,j=points.length-1;i<points.length;j=i++){
+      const [a,b]=points[i],[c,d]=points[j];
+      if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)inside=!inside;
+    }
+    if(inside)return id;
+  }
+  return null;
+}
 canvas.onpointerdown=e=>{
-  if(pointer)return;
+  if(pointer||e.button!==0)return;
   if(topView){
     const [x,z]=planPoint(e);
-    const m=machines().reverse().find(m=>x>=m.x&&x<=m.x+m.w&&z>=m.z&&z<=m.z+m.d);
-    if(!m)return;
-    selectMachine(m.id);
-    if (viewerOnly) return;
-    pointer={id:e.pointerId,m,dx:x-m.x,dz:z-m.z};
-  }else pointer={id:e.pointerId,x:e.clientX,y:e.clientY};
+    const m=machines().reverse().find(m=>placements[m.id]?.placed!==false && x>=m.x&&x<=m.x+m.w&&z>=m.z&&z<=m.z+m.d);
+    selectMachine(m?.id??null);if(!m)return;
+    pointer={id:e.pointerId,m,dx:x-m.x,dz:z-m.z,changed:false};
+  }else pointer={id:e.pointerId,x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,orbit:false};
   canvas.setPointerCapture(e.pointerId);
 };
 canvas.onpointermove=e=>{
   if(!pointer||pointer.id!==e.pointerId)return;
   if(pointer.m){
-    const m=pointer.m,[x,z]=planPoint(e);
-    placements[m.id]={turns:m.turns,x:Math.max(0,Math.min(sizes.width-m.w,x-pointer.dx)),position:Math.max(0,Math.min(1,(z-pointer.dz-sizes.reception)/Math.max(.001,sizes.length-m.d)))};
-    redraw();
+    const [x,z]=planPoint(e);place(pointer.m,x-pointer.dx,z-pointer.dz);pointer.changed=true;redraw();
   }else{
-    rotate((e.clientX-pointer.x)*.009,(e.clientY-pointer.y)*.006);
+    if(!pointer.orbit && Math.hypot(e.clientX-pointer.startX,e.clientY-pointer.startY)<4)return;
+    pointer.orbit=true;rotate((e.clientX-pointer.x)*.009,(e.clientY-pointer.y)*.006);
     pointer.x=e.clientX;pointer.y=e.clientY;
   }
 };
-canvas.onlostpointercapture=()=>{
-  if(pointer?.m)savePlacements();
-  pointer=null;
+canvas.onpointerup=e=>{
+  if(!pointer||pointer.id!==e.pointerId)return;
+  if(!topView&&!pointer.orbit)selectMachine(pick3D(e));
 };
+canvas.onlostpointercapture=()=>{if(pointer?.changed)savePlacements();pointer=null;};
 canvas.addEventListener('wheel',e=>{e.preventDefault();magnify(Math.exp(-.0015*e.deltaY));},{passive:false});
 canvas.onkeydown=e=>{
   const dirs={ArrowLeft:[-.12,0],ArrowRight:[.12,0],ArrowUp:[0,.07],ArrowDown:[0,-.07]};
   if(!topView&&dirs[e.key]){e.preventDefault();rotate(...dirs[e.key]);}
   if(e.key==='+'||e.key==='=')magnify(1.16);if(e.key==='-')magnify(1/1.16);
 };
-new ResizeObserver(redraw).observe(canvas.parentElement);mode(false);
+new ResizeObserver(redraw).observe(canvas.parentElement);mode(true);
 
 function currentLayout() {
   const positions = {};
   for (const item of equipment) {
     const placed = placements[item.id] || {};
     positions[item.id] = {
-      x: placed.x ?? item.x,
+      ...(placed.placed===false?{placed:false}:{}),
+      x: Math.min(sizes.width,placed.x ?? item.x),
       position: placed.position ?? item.position,
       turns: placed.turns ?? 0
     };
   }
-  return { room: { reception: sizes.reception, height: sizes.height }, placements: positions };
+  return { room: Object.fromEntries(Object.keys(defaults).map(k=>[k,sizes[k]])), placements: positions };
 }
-document.querySelector('#layoutData').addEventListener('toggle', event => {
-  if (event.target.open) document.querySelector('#layoutJson').textContent = JSON.stringify(currentLayout(), null, 2);
-});
+
 const planStatus = document.querySelector('#planStatus');
 const retrySave = document.querySelector('#retrySave');
 let serverRevision = null;
@@ -400,7 +470,7 @@ function persistProject() {
         'Content-Type':'application/json','If-Match':serverRevision}, body:snapshot});
       if (response.status === 409) {
         hasConflict = true;
-        planStatus.textContent = 'План изменён в другой вкладке. Твои координаты доступны ниже. Обнови страницу, чтобы открыть сохранённый проект.';
+        planStatus.textContent = 'План изменён в другой вкладке. Сохрани свою версию кнопкой «Сохранить HTML». Обнови страницу, чтобы открыть сохранённый проект.';
         retrySave.hidden = true;
         return;
       }
@@ -416,51 +486,43 @@ function persistProject() {
       planStatus.textContent = messages[state];
       retrySave.hidden = state !== 'pending' && state !== 'disk';
     } catch {
-      planStatus.textContent = 'Сервер недоступен. Изменения остались в этом браузере.';
+      planStatus.textContent = 'Сервер недоступен. Сохрани изменения в HTML.';
       retrySave.hidden = false;
     }
   });
 }
 retrySave.onclick = persistProject;
 async function openProject() {
-  if (viewerOnly) {
-    for (const control of form.elements) control.disabled = true;
-    form.querySelector('button').hidden = true;
-    rotateButton.hidden = true;
-    planStatus.textContent = 'Просмотр сохранённой расстановки.';
-    if (bundled) return;
+  if(bundled){planStatus.textContent='Автономный файл · изменения можно сохранить в HTML.';return;}
+  for(const path of (localProject?['/api/layout','./layout.json']:['./layout.json'])){
+    try{
+      const response=await fetch(path,{cache:'no-store'});
+      if(!response.ok)continue;
+      const layout=await response.json();if(!valid(layout.room)||!layout.placements)continue;
+      if(path==='/api/layout')serverRevision=response.headers.get('ETag');
+      applyLayout(layout);planStatus.textContent=serverRevision?'Расстановка загружена из проекта.':'Изменения можно сохранить в HTML.';return;
+    }catch{}
   }
-  if (location.protocol === 'file:') return;
-  const local = location.hostname === '127.0.0.1';
-  if (local) {
-    try {
-      const reply = await fetch('/api/layout',{cache:'no-store'});
-      if (!reply.ok || !reply.headers.get('content-type')?.includes('application/json')) throw Error();
-      const layout = await reply.json();
-      if (!reply.headers.get('ETag') || !valid(layout.room)) throw Error();
-      serverRevision = reply.headers.get('ETag');
-      applyLayout(layout);
-      planStatus.textContent = 'Расстановка загружена из проекта. Изменения сохраняются автоматически.';
-      return;
-    } catch {}
-  }
-  if (!document.querySelector('#bundledLayout')) {
-    try {
-      const reply = await fetch('./layout.json',{cache:'no-store'});
-      if (!reply.ok) throw Error();
-      const layout = await reply.json();
-      if (valid(layout.room)) {
-        if (viewerOnly) { applyLayout(layout); return; }
-        let localPositions, localRoom;
-        try {
-          localPositions = JSON.parse(localStorage.getItem(placementKey));
-          localRoom = JSON.parse(localStorage.getItem(key));
-        } catch {}
-        applyLayout({room:localRoom && valid(localRoom) ? localRoom : layout.room,
-          placements:{...layout.placements,...localPositions}});
-      }
-    } catch {planStatus.textContent = 'Файл проекта недоступен. Открыта расстановка этого браузера.';}
-  }
+  planStatus.textContent='Сохранённая конфигурация недоступна. Показана исходная модель.';
 }
+async function exportHtml(){
+  const button=document.querySelector('#exportHtml');button.disabled=true;
+  try{
+    const doc=initialDocument.cloneNode(true);
+    let code=sourceScript.textContent;
+    if(sourceScript.src){const response=await fetch(sourceScript.src);if(!response.ok)throw Error();code=await response.text();}
+    const entry=doc.querySelector('script[src],script:not([type])');
+    entry.removeAttribute('src');entry.textContent=code;
+    let data=doc.querySelector('#bundledLayout');
+    if(!data){data=document.createElement('script');data.type='application/json';data.id='bundledLayout';entry.before(data);}
+    data.textContent=JSON.stringify(currentLayout()).replaceAll('<','\\u003c');
+    const url=URL.createObjectURL(new Blob(['<!doctype html>\n',doc.outerHTML],{type:'text/html;charset=utf-8'}));
+    const a=document.createElement('a');a.href=url;a.download='TOP-Studio-'+new Date().toISOString().replace(/[:.]/g,'-')+'.html';
+    document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+    planStatus.textContent='HTML подготовлен к скачиванию.';
+  }catch{planStatus.textContent='Не удалось подготовить HTML. Попробуй сохранить ещё раз.';}
+  finally{button.disabled=false;}
+}
+document.querySelector('#exportHtml').onclick=exportHtml;
 document.querySelector('main').inert = true;
 openProject().finally(() => {document.querySelector('main').inert = false;});
