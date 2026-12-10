@@ -27,7 +27,19 @@ function valid(layout) {
 }
 const hasRemote = !!(await git('remote').then(r => r.stdout.split(/\s+/).includes('origin')));
 if (hasRemote) {
-  try { await git('pull','--ff-only','origin','main'); }
+  try {
+    await git('fetch','origin','main');
+    try { await git('merge','--ff-only','FETCH_HEAD'); }
+    catch (fastForwardError) {
+      // The first browser upload created an independent Git history.
+      // Join it only while the remote tree exactly matches a recorded local publication.
+      const published = (await git('config','--get','studio.webPublished')).stdout.trim();
+      if (!/^[a-f0-9]{40}$/.test(published) || (await git('status','--porcelain')).stdout.trim()) throw fastForwardError;
+      await git('merge-base','--is-ancestor',published,'HEAD');
+      await git('diff','--quiet','--ignore-cr-at-eol',published,'FETCH_HEAD','--');
+      await git('merge','--allow-unrelated-histories','--strategy=ours','--no-edit','-m','Connect matching GitHub publication','FETCH_HEAD');
+    }
+  }
   catch { console.warn('Remote update unavailable; serving the local revision.'); }
 }
 let queue = Promise.resolve();

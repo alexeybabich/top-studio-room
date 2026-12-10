@@ -6,7 +6,7 @@
 
 ## Расстановки
 
-[Текущие координаты и повороты](dist/layout.json) · [История расстановок](https://github.com/alexeybabich/top-studio-room/commits/main/dist/layout.json)
+[Текущие координаты и повороты](dist/layout.json) · [Ранние расстановки](layouts/) · [История расстановок](https://github.com/alexeybabich/top-studio-room/commits/main/dist/layout.json)
 
 Текущая расстановка хранится в ветке main. Чтобы посмотреть прежнюю версию, выберите коммит в истории и откройте дерево файлов этого коммита. В версиях с файлом Workshop.html его можно скачать для автономного просмотра.
 
