@@ -15,21 +15,7 @@ const execute = promisify(execFile);
 const git = (...args) => execute('git', args, {cwd, timeout: 18000,
   env: {...process.env, GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'Never'}});
 const revision = bytes => '"' + createHash('sha256').update(bytes).digest('hex') + '"';
-const within = (v, low, high) => Number.isFinite(v) && v >= low && v <= high;
-function valid(layout) {
-  const room = layout?.room;
-  if (!room) return false;
-  const length = room.totalLength ?? 11.6, width = room.width ?? 6.5;
-  if (!within(length,4,100) || !within(width,3,100) ||
-      !within(room.reception,1,length-2) || !within(room.height,2.1,8)) return false;
-  if (!layout.placements || Object.keys(layout.placements).length !== 5) return false;
-  return [1,2,3,4,5].every(id => {
-    const item = layout.placements[id];
-    return within(item?.x, 0, width) && within(item.position, 0, 1) &&
-      (item.placed === undefined || typeof item.placed === 'boolean') &&
-      Number.isInteger(item.turns) && within(item.turns, 0, 3);
-  });
-}
+const {valid} = (await import('./dist/model.js')).default;
 const hasRemote = !!(await git('remote').then(r => r.stdout.split(/\s+/).includes('origin')));
 if (hasRemote) {
   try {
@@ -50,9 +36,10 @@ if (hasRemote) {
 let queue = Promise.resolve();
 async function save(request, response) {
   let incoming = '';
+  request.setEncoding('utf8');
   for await (const chunk of request) {
     incoming += chunk;
-    if (incoming.length > 8000) { response.writeHead(413).end(); return; }
+    if (incoming.length > 1024 * 1024) { response.writeHead(413).end(); return; }
   }
   let layout;
   try { layout = JSON.parse(incoming); } catch {}
@@ -95,7 +82,7 @@ http.createServer(async (req,res) => {
       await task;
       return;
     }
-    const files = {'/':'index.html','/index.html':'index.html','/room.js':'room.js','/layout.json':'layout.json','/api/layout':'layout.json'};
+    const files = {'/':'index.html','/index.html':'index.html','/model.js':'model.js','/room.js':'room.js','/layout.json':'layout.json','/api/layout':'layout.json'};
     if (req.method !== 'GET' || !Object.hasOwn(files,path)) { res.writeHead(404).end(); return; }
     const name = files[path];
     const bytes = await readFile(new URL(name,dist));
