@@ -6,7 +6,10 @@ export async function buildViewer() {
   const [html, model, script, config] = await Promise.all(
     ['dist/index.html','dist/model.js','dist/room.js','dist/layout.json'].map(path => readFile(new URL(path,import.meta.url),'utf8'))
   );
-  const layout = JSON.stringify(JSON.parse(config)).replaceAll('<','\\u003c');
+  const {normalizeLayout,valid} = (await import('./dist/model.js')).default;
+  const normalized = normalizeLayout(JSON.parse(config));
+  if (!valid(normalized)) throw Error('Invalid workshop layout');
+  const layout = JSON.stringify(normalized).replaceAll('<','\\u003c');
   const entry = '<script src="model.js"></script><script src="room.js"></script>';
   if (!html.includes(entry)) throw Error('Missing planner script tag');
   await writeFile(new URL('Workshop.html',import.meta.url), html.replace(entry, () =>

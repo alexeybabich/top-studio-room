@@ -15,7 +15,7 @@ const execute = promisify(execFile);
 const git = (...args) => execute('git', args, {cwd, timeout: 18000,
   env: {...process.env, GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'Never'}});
 const revision = bytes => '"' + createHash('sha256').update(bytes).digest('hex') + '"';
-const {valid} = (await import('./dist/model.js')).default;
+const {valid,normalizeLayout} = (await import('./dist/model.js')).default;
 const hasRemote = !!(await git('remote').then(r => r.stdout.split(/\s+/).includes('origin')));
 if (hasRemote) {
   try {
@@ -42,7 +42,7 @@ async function save(request, response) {
     if (incoming.length > 1024 * 1024) { response.writeHead(413).end(); return; }
   }
   let layout;
-  try { layout = JSON.parse(incoming); } catch {}
+  try { layout = normalizeLayout(JSON.parse(incoming)); } catch {}
   if (!valid(layout)) { response.writeHead(400).end(); return; }
   const previous = await readFile(data);
   if (request.headers['if-match'] !== revision(previous)) { response.writeHead(409).end(); return; }

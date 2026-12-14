@@ -3,25 +3,25 @@ const assert = require('node:assert/strict');
 const model = require('./dist/model.js');
 
 test('original placements and independent copies round-trip', () => {
-  const old = {room:{reception:2.4,height:2.6},placements:structuredClone(model.initialPositions)};
+  const old = {unit:'mm',room:{reception:2400,height:2600},placements:structuredClone(model.initialPositions)};
   assert.ok(model.valid(old));
   const next = {...old,equipment:structuredClone(model.original)};
-  next.equipment.push({...next.equipment[1],id:6,length:1.7});
-  next.placements[6]={x:1,position:.1,turns:1};
+  next.equipment.push({...next.equipment[1],id:6,length:1700});
+  next.placements[6]={x:1000,position:.1,turns:1};
   assert.ok(model.valid(JSON.parse(JSON.stringify(next))));
-  assert.equal(next.equipment[1].length,2.15);
+  assert.equal(next.equipment[1].length,2150);
   next.equipment[5].id=2;
   assert.equal(model.valid(next),false);
   next.equipment.pop();
   assert.equal(model.valid(next),false);
-  assert.ok(model.valid({room:old.room,placements:{},equipment:[]}));
+  assert.ok(model.valid({unit:old.unit,room:old.room,placements:{},equipment:[]}));
 });
 
 test('all openings stay inside the room', () => {
   for(const key of model.doors){
-    const room=model.roomConfig({[key+'X']:5.5,[key+'W']:1});
+    const room=model.roomConfig({[key+'X']:5500,[key+'W']:1000});
     assert.equal(model.roomError(room),'');
-    room[key+'X']+=.01;
+    room[key+'X']+=1;
     assert.ok(model.roomError(room));
   }
 });
@@ -29,11 +29,19 @@ test('all openings stay inside the room', () => {
 test('second doorway aligns with the entrance and can be hidden', () => {
   const s=model.roomConfig();
   assert.equal(model.dividerDoors(s).length,2);
-  assert.ok(Math.abs(s.frontX+s.frontW/2-s.secondX-s.secondW/2)<.00051);
-  for(const key of model.doors)assert.ok(model.roomError({...s,[key+'H']:s.height+.01}));
+  assert.equal(s.secondW,s.frontW);
+  assert.equal(s.secondX,s.frontX);
+  const custom=model.roomConfig({frontX:2000,frontW:2150});
+  assert.equal(custom.secondW,2150);
+  assert.equal(custom.secondX,2000);
+  assert.equal(model.roomConfig({...custom,secondW:1250}).secondW,1250);
+  assert.equal(model.roomError({...s,secondW:2300}),'');
+  assert.ok(model.roomError({...s,secondW:4100}));
+  assert.ok(Math.abs(s.frontX+s.frontW/2-s.secondX-s.secondW/2)<=.5);
+  for(const key of model.doors)assert.ok(model.roomError({...s,[key+'H']:s.height+1}));
   assert.ok(model.roomError({...s,secondX:s.gateX}));
   assert.equal(model.dividerDoors({...s,secondW:0}).length,1);
-  const old=model.roomConfig({gateX:3,gateW:1});
+  const old=model.roomConfig({gateX:3000,gateW:1000});
   assert.equal(model.roomError(old),'');
   assert.equal(old.secondW,0);
 });
@@ -45,28 +53,65 @@ test('reception furniture stays in its zone and leaves both entrances free', () 
     assert.ok(item&&item.z>=0&&item.z+item.d<=room.reception);
     assert.ok(!others.some(o=>model.intersects(item,o)));
     for(const {x,w} of model.dividerDoors(room)){
-      assert.ok(!model.intersects(item,{x,w,z:room.reception-.65,d:.65}));
+      assert.ok(!model.intersects(item,{x,w,z:room.reception-650,d:650}));
     }
-    assert.ok(!model.intersects(item,{x:room.frontX,w:room.frontW,z:0,d:.65}));
+    assert.ok(!model.intersects(item,{x:room.frontX,w:room.frontW,z:0,d:650}));
     others.push(item);
   }
-  assert.equal(model.fits({...others[0],d:3},room),false);
-  assert.equal(model.fits({...others[0],zone:'workshop',d:3},room),true);
+  assert.equal(model.fits({...others[0],d:3000},room),false);
+  assert.equal(model.fits({...others[0],zone:'workshop',d:3000},room),true);
 });
 
 test('placement respects other machines, doors, rotations and height', () => {
-  const room={...model.roomConfig(),length:9.2};
+  const room={...model.roomConfig(),length:9200};
   const occupied=[];
   for(const [name,t] of Object.entries(model.templates)){
     const item=model.freeSpot({...t,name},room,occupied);
     assert.ok(item&&model.fits(item,room));
     assert.ok(!occupied.some(other=>model.intersects(item,other)));
-    assert.ok(!model.intersects(item,{x:room.gateX,z:room.reception,w:room.gateW,d:.65}));
+    assert.ok(!model.intersects(item,{x:room.gateX,z:room.reception,w:room.gateW,d:650}));
     const rotated=model.footprint(item,(item.turns+1)%4);
     assert.equal(rotated.w,item.d);
     assert.equal(rotated.d,item.w);
     occupied.push(item);
   }
-  assert.equal(model.freeSpot({...occupied[0],height:3},room,[]),undefined);
+  assert.equal(model.freeSpot({...occupied[0],height:3000},room,[]),undefined);
   assert.equal(model.freeSpot(occupied[0],room,[{x:0,z:room.reception,w:room.width,d:room.length}]),undefined);
+});
+
+test('legacy plans convert once and keep relative placement and rotation', () => {
+  const archived=require('./layouts/2026-12-08T23-40-45.json');
+  assert.ok(model.valid(archived));
+  const layout=model.normalizeLayout(archived);
+  assert.equal(layout.unit,'mm');
+  assert.equal(layout.room.reception,2400);
+  assert.equal(layout.placements[1].x,188);
+  assert.equal(layout.placements[1].position,archived.placements[1].position);
+  assert.equal(layout.placements[2].turns,archived.placements[2].turns);
+  assert.deepEqual(model.normalizeLayout(layout),layout);
+  const old={room:{width:6.5,frontW:1.885,secondW:0},placements:{1:{x:.05,position:.5,turns:1}},
+    equipment:[{id:1,name:'uvPrinter',label:'UV',length:1.3,depth:1.05,height:1.397}]};
+  const next=model.normalizeLayout(old);
+  assert.ok(model.valid(next));
+  assert.deepEqual(next.room,{width:6500,frontW:1885,secondW:0});
+  assert.equal(next.equipment[0].height,1397);
+  assert.equal(next.placements[1].x,50);
+  assert.equal(old.room.width,6.5);
+  assert.ok(!model.valid({...next,unit:'unknown'}));
+});
+
+test('millimetre increments in room, openings and equipment survive JSON export', () => {
+  const data=structuredClone(require('./dist/layout.json'));
+  assert.equal(data.unit,'mm');
+  assert.ok(model.valid(data));
+  const room=model.roomConfig();
+  assert.equal(model.centeredX(2000,1885,1200),2343);
+  for(const key of Object.keys(room)){
+    assert.equal(model.roomError({...room,[key]:room[key]+1}),'');
+    assert.ok(model.roomError({...room,[key]:room[key]+0.5}));
+  }
+  data.equipment[0].length+=1;
+  assert.ok(model.valid(JSON.parse(JSON.stringify(data))));
+  data.equipment[0].length+=0.5;
+  assert.ok(!model.valid(data));
 });
