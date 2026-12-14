@@ -5,7 +5,7 @@ const form = document.querySelector('#form');
 const initialDocument = document.documentElement.cloneNode(true);
 const bundled=JSON.parse(document.querySelector('#bundledLayout')?.textContent||'null');
 const localProject=!bundled&&location.hostname==='127.0.0.1';
-const {templates,original,initialPositions,roomConfig,roomError,valid,footprint,intersects,fits,freeSpot}=StudioModel;
+const {dividerDoors,bounds,centeredX,templates,original,initialPositions,roomConfig,roomError,valid,footprint,intersects,fits,freeSpot}=StudioModel;
 const defaults=roomConfig();
 function roomSizes(values){
   const room=roomConfig(values);
@@ -17,6 +17,13 @@ function fillSettings(){
 }
 fillSettings();
 form.oninput=()=>statusText('');
+document.querySelector('#alignDoor').onclick=()=>{
+  const number=k=>form.elements.namedItem(k).valueAsNumber;
+  const w=form.elements.namedItem('secondW');
+  if(w.valueAsNumber===0)w.value=.9;
+  form.elements.namedItem('secondX').value=centeredX(number('frontX'),number('frontW'),w.valueAsNumber);
+  statusText('');
+};
 form.onsubmit=e=>{
   e.preventDefault();
   const next=Object.fromEntries(Object.keys(defaults).map(k=>[k,form.elements.namedItem(k).valueAsNumber]));
@@ -93,12 +100,29 @@ function strip(x,z,w,d,base,h,colors){
   for(let i=0;i<n;i++)block(x+(along?span*i/n:0),z+(along?0:span*i/n),
     along?span/n:w,along?d:span/n,base,h,colors.map((v,j)=>j===3?null:v));
 }
+function glazing(){
+  const {frontWidth:f,height:h,frontX,frontW,frontH}=sizes;
+  const dark=frame, glass='rgba(138,167,160,.23)';
+  const end=frontX+frontW;
+  const cuts=[0,frontX/2,frontX,frontX+frontW*.62,end,(f+end)/2,f];
+  for(let i=0;i<cuts.length-1;i++){
+    const x=cuts[i],wd=cuts[i+1]-x,door=i===2||i===3;
+    if(wd<.0001)continue;
+    face([[x,.04,0],[x+wd,.04,0],[x+wd,h,0],[x,h,0]],glass,'#84948c');
+    if(!door)block(x,0,wd,.033,.60,.035,dark);
+    block(x,0,wd,.035,door?frontH-.035:h*.68,.035,dark);
+    block(x,0,wd,.04,0,.04,dark);
+    if(door)block((i===2?x+wd-.08:x+.055),.04,.022,.05,frontH*.42,frontH*.18,dark);
+  }
+  for(const x of cuts)block(x-.016,0,.032,.048,0,h,dark);
+  strip(0,0,f,.045,h-.035,.035,dark);
+ }
 function architecture(){
   const {width:w,length:l,frontWidth:f,reception:r,height:h}=sizes;
   const back=r+l,farLeft=Math.sin(angle)>0,farBack=Math.cos(angle)>0;
   const low=.16, wall=.085, leftH=farLeft?h:low,rightH=farLeft?low:h;
-  const {gateX:gate,gateW:gw,rearX,rearW,frontX,frontW}=sizes;
-  const rearH=farBack?h:low,doorH=Math.min(2.02,h-.22);
+  const {rearX,rearW,rearH:doorH}=sizes;
+  const rearH=farBack?h:low;
   for(const [z,width,len] of [[0,f,r],[r,w,l]]){
     strip(-wall,z,wall,len,0,leftH,plaster);strip(width,z,wall,len,0,rightH,plaster);
   }
@@ -109,27 +133,11 @@ function architecture(){
     face([[rearX,.14,back+.05],[rearX+rearW,.14,back+.05],[rearX+rearW,doorH,back+.05],[rearX,doorH,back+.05]],'#333c36',null);
   }
   block(rearX,back-.07,rearW,.16,0,.14,metal);
-  const divider=Math.max(f,w);
-  strip(0,r-wall/2,gate,wall,0,low,plaster);
-  strip(gate+gw,r-wall/2,divider-gate-gw,wall,0,low,plaster);
-  // The shared wall is always sectioned to expose both rooms.
-  const dark=frame, glass='rgba(138,167,160,.23)';
-  const end=frontX+frontW;
-  const cuts=[0,frontX/2,frontX,frontX+frontW*.62,end,(f+end)/2,f];
-  for(let i=0;i<cuts.length-1;i++){
-    const x=cuts[i],wd=cuts[i+1]-x,door=i===2||i===3;
-    if(wd<.0001)continue;
-    face([[x,.04,0],[x+wd,.04,0],[x+wd,h,0],[x,h,0]],glass,'#84948c');
-    if(!door)block(x,0,wd,.033,.60,.035,dark);
-    block(x,0,wd,.035,door?doorH:h*.68,.035,dark);
-    block(x,0,wd,.04,0,.04,dark);
-    if(door)block(x+wd-.08,.04,.022,.05,.86,.37,dark);
-  }
-  for(const x of cuts)block(x-.016,0,.032,.048,0,h,dark);
-  strip(0,0,f,.045,h-.035,.035,dark);
+  if(!farBack)glazing();
   if(farBack){
-    strip(w*.48,back-.17,w*.52,.18,h-.32,.32,plaster);
-    for(let i=0;i<3;i++)block(w*(.53+i*.17),back-.18,.11,.015,h-.23,.11,metal);
+    const beam=Math.min(.32,h-doorH);
+    strip(w*.48,back-.17,w*.52,.18,h-beam,beam,plaster);
+    if(beam>.23)for(let i=0;i<3;i++)block(w*(.53+i*.17),back-.18,.11,.015,h-.23,.11,metal);
   }
   if(!farLeft)strip(w-.17,r,.17,l,h-.28,.28,plaster);
   for(const item of faces.sort((a,b)=>a.sort-b.sort))polygon(item.p,item.color,item.edge,.55);
@@ -144,6 +152,49 @@ function architecture(){
   faces.sort((a,b)=>a.sort-b.sort);
   for(const f of faces)polygon(f.p,f.color,f.edge,.55);
 }
+let fullDivider=true;
+const dividerView=document.querySelector('#dividerView');
+dividerView.onclick=()=>{
+  fullDivider=!fullDivider;
+  dividerView.setAttribute('aria-pressed',String(fullDivider));
+  dividerView.textContent=fullDivider?'Снизить перегородку':'Показать перегородку';
+  redraw();
+};
+function partition(){
+  const {width,reception:r,height}=sizes;
+  const h=fullDivider?height:.15,d=.085,z=r-d/2;
+  const finish=['#ebece5','#bac5bc','#fcfcf7','#a5b1a6'];
+  const trim=['#697f75','#485f54','#91a89c','#40594e'];
+  const spans=[];
+  let start=0;
+  for(const door of dividerDoors(sizes)){
+    spans.push([start,door.x-start,0],[door.x,door.w,door.h]);
+    start=door.x+door.w;
+  }
+  spans.push([start,width-start,0]);
+  faces=[];
+  for(const [x,w,y] of spans){
+    if(w<=0||y>=h)continue;
+    block(x,z,w,d,y,h-y,finish);
+    if(y===0)block(x,z-.006,w,d+.012,0,.075,metal);
+  }
+  const paint=()=>{
+    for(const f of faces.sort((a,b)=>a.sort-b.sort)){
+      const points=f.p.map(project);
+      path(points,f.color,f.edge,.7);
+      hitFaces.push({points,id:null});
+    }
+    faces=[];
+  };
+  paint();
+  if(fullDivider){
+    for(const {x,w,h:top} of dividerDoors(sizes)){
+      for(const u of [x-.038,x+w])block(u,z-.012,.038,d+.024,0,top,trim);
+      block(x-.038,z-.012,w+.076,d+.024,top,Math.min(.045,h-top),trim);
+    }
+    paint();
+  }
+}
 function radiator(){
   const {width,rearX,rearW}=sizes;
   const right=width-rearX-rearW;
@@ -155,8 +206,15 @@ function plan(){
   const {width:w,length:l,frontWidth:f,reception:r}=sizes,b=r+l;
   const wall=(x,z,X,Z)=>line3([x,0,z],[X,0,Z],'#3f4a42',3);
   for(const [z,width,end] of [[0,f,r],[r,w,b]]){wall(0,z,0,end);wall(width,z,width,end);}
-  const {gateX,gateW,rearX,rearW,frontX,frontW}=sizes;
-  wall(0,r,gateX,r);wall(gateX+gateW,r,w,r);
+  const {rearX,rearW,frontX,frontW}=sizes;
+  let start=0;
+  for(const door of dividerDoors(sizes)){
+    wall(start,r,door.x,r);
+    start=door.x+door.w;
+    for(const x of [door.x,start])wall(x,r-.055,x,r+.055);
+    line3([door.x,0,r],[start,0,r],'#8ea89e',.8);
+  }
+  wall(start,r,w,r);
   wall(0,b,rearX,b);wall(rearX+rearW,b,w,b);
   line3([0,0,0],[frontX,0,0],'#536960',4);line3([frontX+frontW,0,0],[f,0,0],'#536960',4);
   line3([frontX,0,0],[frontX+frontW,0,0],'#91a69c',1);
@@ -169,7 +227,7 @@ function plan(){
 // X is measured from the left wall, Z from reception toward the rear opening.
 let equipment=original.slice(),placements=structuredClone(initialPositions),selectedId=null;
 const rotateButton=document.querySelector('#rotateMachine');
-let hitFaces=[],hitLabels=[],machineButtons=[];
+let hitFaces=[],machineButtons=[];
 function dimensions(m){
   return [m.length,m.depth,m.height].map(v=>fmt(v*100)).join(' × ');
 }
@@ -192,7 +250,8 @@ function machines(){
   return equipment.map(item=>{
     const p=placements[item.id],m=footprint(item,p.turns);
     const x=Math.max(0,Math.min(sizes.width-m.w,p.x));
-    return {...m,x,z:sizes.reception+Math.max(0,sizes.length-m.d)*p.position};
+    const zone=p.zone??'workshop',{start,length}=bounds(sizes,zone);
+    return {...m,x,zone,z:start+Math.max(0,length-m.d)*p.position};
   });
 }
 const graphite=['#394743','#293731','#52635c','#314039'];
@@ -261,6 +320,51 @@ function machineMesh(m){
   }else if(m.name==='rack'){
     for(const u of [0,L-.04])for(const v of [0,D-.04])part(u,v,.04,.04,0,H,graphite);
     for(let i=0;i<5;i++)part(0,0,L,D,.06+i*(H-.10)/4,.04,timber);
+  }else if(m.name==='desk'){
+    // Desk with a pedestal, modesty panel, keyboard and mouse mat.
+    const oak=['#b08054','#98704c','#e4bf91','#936c46'];
+    part(.03,.05,.045,D-.1,0,H-.05,graphite);
+    part(.075,D-.1,L-.15,.035,.34,.35,metal);
+    part(L-.44,.04,.4,D-.08,.03,H-.08,metal);
+    for(let i=0;i<3;i++){
+      part(L-.43,.026,.38,.015,.05+i*.215,.202,plaster);
+      part(L-.295,.015,.11,.012,.19+i*.215,.015,graphite);
+    }
+    part(0,0,L,D,H-.055,.04,oak);
+    part(.24,.105,.48,.165,H-.015,.015,graphite);
+    part(.755,.075,.155,.205,H-.015,.008,blue);
+    part(.805,.12,.055,.10,H-.007,.007,metal);
+    part(.295,.445,.38,.17,H-.015,.015,graphite);
+  }else if(m.name==='chair'){
+    const fabric=['#467170','#2f514e','#68918a','#274c49'];
+    const cx=L/2,cz=D/2;
+    function cushion(x,z,w,d,base,h,palette){
+      const ring=y=>Array.from({length:20},(_,i)=>{
+        const a=i*Math.PI/10,curve=t=>Math.sign(t)*Math.sqrt(Math.abs(t));
+        return xyz(x+w*.5*curve(Math.cos(a)),z+d*.5*curve(Math.sin(a)),y);
+      });
+      const lower=ring(base),upper=ring(base+h);
+      if(!topView)for(let i=0;i<20;i++){
+        const j=(i+1)%20;
+        face([lower[i],lower[j],upper[j],upper[i]],palette[i<10?1:0],null);
+      }
+      face(upper,palette[2],palette[3]);
+    }
+    for(let i=0;i<5;i++){
+      const a=2*Math.PI*i/5,dx=Math.cos(a),dz=Math.sin(a);
+      const spoke=(l,b)=>xyz(cx+l*dx-b*dz,cz+l*dz+b*dx,.095);
+      face([spoke(0,-.024),spoke(.28,-.016),spoke(.28,.016),spoke(0,.024)],graphite[2],graphite[3]);
+      cushion(cx+.28*dx,cz+.28*dz,.075,.065,0,.085,graphite);
+    }
+    cushion(cx,cz,.085,.085,.085,.345,graphite);
+    cushion(cx,.29,.51,.48,.415,.085,fabric);
+    for(const u of [.025,L-.065]){
+      part(u,.32,.04,.05,.39,.27,graphite);
+      cushion(u+.02,.30,.085,.26,.66,.04,graphite);
+    }
+    part(cx-.055,.54,.11,.045,.40,.56,graphite);
+    cushion(cx,.565,.49,.105,.52,.47,fabric);
+    cushion(cx,.59,.32,.11,.995,H-.995,graphite);
   }else if(m.name==='custom'){
     part(0,0,L,D,0,H,sage);
   }else{
@@ -273,16 +377,33 @@ function drawMachines(){
     items.slice(i+1).some(b=>intersects(a,b)));
   const note=document.querySelector('#fitNote');
   note.hidden=!overlap;
-  note.textContent=overlap?'Проверь размеры и положение оборудования. Есть пересечение или выход за габариты цеха.':'';
+  note.textContent=overlap?'Проверь размеры и положение оборудования. Есть пересечение или выход за границы зоны.':'';
+  faces=[];hitFaces=[];
+  const frontNear=Math.cos(angle)>0;
+  const near=m=>(m.zone==='reception')===frontNear;
+  if(topView)paintMachines(items);
+  else{
+    paintMachines(items.filter(m=>!near(m)));
+    partition();
+    paintMachines(items.filter(near));
+    if(frontNear){
+      faces=[];glazing();ctx.save();ctx.globalAlpha=.65;
+      for(const f of faces.sort((a,b)=>a.sort-b.sort))polygon(f.p,f.color,f.edge,.55);
+      ctx.restore();
+    }
+  }
+}
+function paintMachines(items){
   faces=[];
   for(const item of items){const start=faces.length;machineMesh(item);for(let i=start;i<faces.length;i++)faces[i].id=item.id;}
-  faces.sort((a,b)=>a.sort-b.sort);
-  hitFaces=faces.map(f=>({points:f.p.map(project),id:f.id}));
-  for(const f of faces)polygon(f.p,f.color, f.id===selectedId?'#ab631f':f.edge,f.id===selectedId?1.3:.65);
-  hitLabels=[];
+  for(const f of faces.sort((a,b)=>a.sort-b.sort)){
+    const points=f.p.map(project);
+    hitFaces.push({points,id:f.id});
+    path(points,f.color,f.id===selectedId?'#ab631f':f.edge,f.id===selectedId?1.3:.65);
+  }
   for(const m of items){
     const [x,y]=project([m.x+m.w/2,m.height+.06,m.z+m.d/2]);
-    hitLabels.push({x,y,id:m.id});
+    hitFaces.push({mark:{x,y},id:m.id});
     ctx.beginPath();ctx.arc(x,y,Math.max(10,String(m.id).length*4+2),0,2*Math.PI);ctx.fillStyle=m.id===selectedId?'#a34718':'#263b31';ctx.fill();
     ctx.strokeStyle='#f5f7f1';ctx.lineWidth=1.4;ctx.stroke();
     ctx.fillStyle='white';ctx.font='600 12px "Segoe UI",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(m.id),x,y);
@@ -306,13 +427,15 @@ function redraw(){
   floor(f,0,r,.6,'#f4f4ed','#b8c0b6');floor(w,r,r+l,.4,'#d2c9b5','#aca693');
   faces=[];
   if(topView)plan();else architecture();
-  drawMachines();refreshSelection();tag('Ресепшн',[f*.53,.04,r*.53]);
+  if(topView)tag('Ресепшн',[f*.53,.04,r*.53]);
+  drawMachines();refreshSelection();
 }
 function mode(isTop){
   topView=isTop;zoom=1;document.querySelector('#three').setAttribute('aria-pressed',String(!isTop));
   document.querySelector('#two').setAttribute('aria-pressed',String(isTop));
   document.querySelector('#viewLabel').textContent=isTop?'План сверху':'3D · стены в разрезе';
   document.querySelector('#hint').textContent=isTop?'Перетащи предмет из списка или передвинь его на плане.':'Перетаскивай для обзора. Нажми на станок, чтобы узнать его габариты.';
+  dividerView.hidden=isTop;
   document.querySelector('#addMachine').hidden=!isTop;
   for(const button of machineButtons) button.classList.toggle('drag',isTop);
   canvas.style.cursor=isTop?'default':'grab';redraw();
@@ -338,7 +461,7 @@ function refreshSelection(){
   document.querySelector('#itemName').textContent=m.label;
   document.querySelector('#itemActions').hidden=!topView;
   document.querySelector('#itemSize').textContent=dimensions(m);
-  document.querySelector('#rotationStatus').textContent=placed?'Поворот '+(90*m.turns)+'°':'В списке оборудования';
+  document.querySelector('#rotationStatus').textContent=placed?(m.zone==='reception'?'Ресепшн':'Цех')+' · Поворот '+(90*m.turns)+'°':'В списке оборудования';
   const toggle=document.querySelector('#togglePlaced');toggle.hidden=!topView;
   toggle.textContent=placed?'Убрать с плана':'Поставить на план';
   if(topView && placed){
@@ -355,9 +478,19 @@ function selectMachine(id){
 }
 function savePlacements(){persistProject();}
 function place(m,x,z){
-  placements[m.id]={turns:m.turns,x:Math.max(0,Math.min(sizes.width-m.w,x)),
-    position:Math.max(0,Math.min(1,(z-sizes.reception)/Math.max(.001,sizes.length-m.d)))};
+  const {start,length}=bounds(sizes,m.zone);
+  placements[m.id]={...(m.zone==='reception'?{zone:'reception'}:{}),
+    turns:m.turns,x:Math.max(0,Math.min(sizes.width-m.w,x)),
+    position:Math.max(0,Math.min(1,(z-start)/Math.max(.00001,length-m.d)))};
 }
+function dragTo(m,x,z,cursorZ){
+  const zone=cursorZ<sizes.reception?'reception':'workshop';
+  const target={...m,zone};
+  if(!fits(target,sizes))return false;
+  place(target,x,z);
+  return true;
+}
+const zoneField=document.querySelector('#zone');
 const dialog=document.querySelector('#machineDialog');
 const machineForm=document.querySelector('#machineForm');
 const errorText=document.querySelector('#machineError');
@@ -399,6 +532,8 @@ function thumbnail(name){
 }
 function populate(name,values){
   chosen=name;errorText.textContent='';
+  zoneField.value=values.id?(placements[values.id].zone??'workshop'):
+    (name==='desk'||name==='chair'?'reception':'workshop');
   field('label').value=values.label;
   for(const key of ['length','depth','height'])field(key).value=Number((values[key]*100).toFixed(2));
   for(const b of document.querySelectorAll('#palette button'))b.setAttribute('aria-pressed',String(b.dataset.type===name));
@@ -432,9 +567,9 @@ document.querySelector('#editMachine').onclick=()=>beginEditor('edit');
 document.querySelector('#copyMachine').onclick=()=>beginEditor('copy');
 document.querySelector('#cancelMachine').onclick=document.querySelector('#closeDialog').onclick=()=>dialog.close();
 machineForm.oninput=()=>errorText.textContent='';
-function findPlace(item,turns){
+function findPlace(item,turns,zone=item.zone){
   const others=machines().filter(m=>m.id!==item.id&&placements[m.id].placed!==false);
-  return freeSpot(item,sizes,others,turns);
+  return freeSpot({...item,zone},sizes,others,turns);
 }
 machineForm.onsubmit=e=>{
   e.preventDefault();
@@ -444,23 +579,27 @@ machineForm.onsubmit=e=>{
   const id=editing?.id??(Math.max(0,...equipment.map(m=>m.id))+1);
   const item={id,name:chosen,label};
   for(const k of ['length','depth','height'])item[k]=Number((field(k).valueAsNumber/100).toFixed(4));
-  const m=footprint(item,initialTurns);
-  if(!fits(m,sizes)&&!fits(footprint(item,(initialTurns+1)%4),sizes)){
-    errorText.textContent='Предмет не помещается в цех. Проверь длину, глубину и высоту в сантиметрах.';return;
+  const zone=zoneField.value;
+  const m=footprint({...item,zone},initialTurns);
+  if(!fits(m,sizes)&&!fits(footprint(m,(initialTurns+1)%4),sizes)){
+    errorText.textContent='Предмет не помещается в выбранной зоне. Проверь габариты или выбери другую зону.';return;
   }
-  if(editing){
-    const old=machines().find(o=>o.id===id);
+  const old=editing&&machines().find(o=>o.id===id);
+  if(old&&old.zone===zone){
     if(!fits(m,sizes)){
       errorText.textContent='В текущем положении предмет не помещается. Сначала поверни его на плане.';return;
     }
     if(placements[id].placed!==false&&(m.w!==old.w||m.d!==old.d))
       place(m,old.x+(old.w-m.w)/2,old.z+(old.d-m.d)/2);
-    equipment=equipment.map(o=>o.id===id?item:o);
   }else{
-    const spot=findPlace(item,initialTurns);
-    if(!spot){errorText.textContent='Свободного места у стен и между предметами не нашлось. Освободи место или уменьши габариты.';return;}
-    equipment.push(item);place(spot,spot.x,spot.z);zoom=1;
+    const spot=findPlace(item,initialTurns,zone);
+    if(!spot){errorText.textContent='В этой зоне нет свободного места. Выбери другую зону или измени размеры.';return;}
+    const hidden=placements[id]?.placed===false;
+    place(spot,spot.x,spot.z);zoom=1;
+    if(hidden)placements[id].placed=false;
   }
+  if(editing)equipment=equipment.map(o=>o.id===id?item:o);
+  else equipment.push(item);
   dialog.close();renderList();selectMachine(id);persistProject();
 };
 document.querySelector('#removeMachine').onclick=()=>{
@@ -502,8 +641,8 @@ function bindMachine(button,item){
     const rect=canvas.getBoundingClientRect();
     if(topView&&drag.moved&&e.clientX>=rect.left&&e.clientX<=rect.right&&e.clientY>=rect.top&&e.clientY<=rect.bottom){
       const [x,z]=planPoint(e),m=machines().find(item=>item.id===id);
-      if(x>=0&&x<=sizes.width&&z>=sizes.reception&&z<=sizes.totalLength){
-        place(m,x-m.w/2,z-m.d/2);selectMachine(id);savePlacements();
+      if(x>=0&&x<=sizes.width&&z>=0&&z<=sizes.totalLength&&dragTo(m,x-m.w/2,z-m.d/2,z)){
+        selectMachine(id);savePlacements();
       }
     }
     drag=null;ghost.hidden=true;
@@ -515,14 +654,15 @@ rotateButton.onclick=()=>{
   const m=machines().find(item=>item.id===selectedId);
   if(!m)return;
   const newWidth=m.d,newDepth=m.w;
-  const freeZ=sizes.length-newDepth;
+  const {start,length}=bounds(sizes,m.zone);
+  const freeZ=length-newDepth;
   if(freeZ< -1e-8 || newWidth>sizes.width+1e-8){
     document.querySelector('#rotationStatus').textContent='Для поворота не хватает места между стенами.';
     return;
   }
   const x=Math.max(0,Math.min(sizes.width-newWidth,m.x+(m.w-newWidth)/2));
-  const offset=Math.max(0,Math.min(freeZ,m.z-sizes.reception+(m.d-newDepth)/2));
-  placements[m.id]={x,position:freeZ>0?offset/freeZ:0,turns:(m.turns+1)%4};
+  const offset=Math.max(0,Math.min(freeZ,m.z-start+(m.d-newDepth)/2));
+  placements[m.id]={...placements[m.id],x,position:freeZ>0?offset/freeZ:0,turns:(m.turns+1)%4};
   savePlacements();selectMachine(m.id);
 };
 function rotate(dx,dy){angle+=dx;tilt=Math.max(.24,Math.min(1.25,tilt+dy));redraw();}
@@ -535,9 +675,10 @@ function planPoint(e){
 }
 function pick3D(e){
   const box=canvas.getBoundingClientRect(),x=e.clientX-box.left,y=e.clientY-box.top;
-  for(const mark of [...hitLabels].reverse())if(Math.hypot(x-mark.x,y-mark.y)<=11)return mark.id;
   for(let k=hitFaces.length-1;k>=0;k--){
-    const {points,id}=hitFaces[k];let inside=false;
+    const {points,id,mark}=hitFaces[k];
+    if(mark){if(Math.hypot(x-mark.x,y-mark.y)<=11)return id;continue;}
+    let inside=false;
     for(let i=0,j=points.length-1;i<points.length;j=i++){
       const [a,b]=points[i],[c,d]=points[j];
       if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)inside=!inside;
@@ -559,7 +700,8 @@ canvas.onpointerdown=e=>{
 canvas.onpointermove=e=>{
   if(!pointer||pointer.id!==e.pointerId)return;
   if(pointer.m){
-    const [x,z]=planPoint(e);place(pointer.m,x-pointer.dx,z-pointer.dz);pointer.changed=true;redraw();
+    const [x,z]=planPoint(e);
+    if(dragTo(pointer.m,x-pointer.dx,z-pointer.dz,z)){pointer.changed=true;redraw();}
   }else{
     if(!pointer.orbit && Math.hypot(e.clientX-pointer.startX,e.clientY-pointer.startY)<4)return;
     pointer.orbit=true;rotate((e.clientX-pointer.x)*.009,(e.clientY-pointer.y)*.006);
@@ -585,6 +727,7 @@ function currentLayout() {
   for (const item of equipment) {
     const placed = placements[item.id] || {};
     positions[item.id] = {
+      ...(placed.zone==='reception'?{zone:'reception'}:{}),
       ...(placed.placed===false?{placed:false}:{}),
       x: Math.min(sizes.width,placed.x ?? item.x),
       position: placed.position ?? item.position,
