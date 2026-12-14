@@ -5,28 +5,33 @@ const form = document.querySelector('#form');
 const initialDocument = document.documentElement.cloneNode(true);
 const bundled=JSON.parse(document.querySelector('#bundledLayout')?.textContent||'null');
 const localProject=!bundled&&location.hostname==='127.0.0.1';
-const {dividerDoors,bounds,centeredX,templates,original,initialPositions,roomConfig,roomError,valid,footprint,intersects,fits,freeSpot}=StudioModel;
+const {normalizeLayout,dividerDoors,bounds,centeredX,templates,original,initialPositions,roomConfig,roomError,valid,footprint,intersects,fits,freeSpot}=StudioModel;
 const defaults=roomConfig();
 function roomSizes(values){
   const room=roomConfig(values);
   return {...room,length:room.totalLength-room.reception,frontWidth:room.width};
 }
 let sizes=roomSizes();
+const setting=k=>form.elements.namedItem(k);
+function setSetting(k,mm){setting(k).value=mm;}
+function readSetting(k){return setting(k).valueAsNumber;}
 function fillSettings(){
-  for(const k of Object.keys(defaults))form.elements.namedItem(k).value=sizes[k];
+  for(const k of Object.keys(defaults))setSetting(k,sizes[k]);
 }
 fillSettings();
 form.oninput=()=>statusText('');
+document.querySelector('#matchDoor').onclick=()=>{
+  for(const suffix of ['W','X'])setSetting('second'+suffix,readSetting('front'+suffix));
+  statusText('');
+};
 document.querySelector('#alignDoor').onclick=()=>{
-  const number=k=>form.elements.namedItem(k).valueAsNumber;
-  const w=form.elements.namedItem('secondW');
-  if(w.valueAsNumber===0)w.value=.9;
-  form.elements.namedItem('secondX').value=centeredX(number('frontX'),number('frontW'),w.valueAsNumber);
+  if(readSetting('secondW')===0)setSetting('secondW',readSetting('frontW'));
+  setSetting('secondX',centeredX(readSetting('frontX'),readSetting('frontW'),readSetting('secondW')));
   statusText('');
 };
 form.onsubmit=e=>{
   e.preventDefault();
-  const next=Object.fromEntries(Object.keys(defaults).map(k=>[k,form.elements.namedItem(k).valueAsNumber]));
+  const next=Object.fromEntries(Object.keys(defaults).map(k=>[k,readSetting(k)]));
   const error=roomError(next);
   if(error){statusText(error);return;}
   sizes=roomSizes(next);
@@ -38,7 +43,7 @@ function statusText(s){
   el.textContent=s;el.style.color=s==='Размеры применены.'?'var(--green)':'';
   if(s)el.scrollIntoView({block:'nearest'});
 }
-const fmt = n => Number(n.toFixed(2)).toLocaleString('ru-RU');
+const mm = n => n + ' мм';
 let angle=1.03, tilt=.58, zoom=1, topView=false, pointer=null;
 let scale, ox, oy, cw, ch, depth, midX, midZ;
 function raw(x,y,z) {
@@ -64,8 +69,8 @@ function tag(str,pos,primary=true){
 }
 function floor(w,z0,z1,tile,color,grout){
   polygon([[0,0,z0],[w,0,z0],[w,0,z1],[0,0,z1]],color,'#8a9386',1);
-  for(let x=tile;x<w-.001;x+=tile)line3([x,0,z0],[x,0,z1],grout,.65);
-  for(let z=z0+tile;z<z1-.001;z+=tile)line3([0,0,z],[w,0,z],grout,.65);
+  for(let x=tile;x<w-1;x+=tile)line3([x,0,z0],[x,0,z1],grout,.65);
+  for(let z=z0+tile;z<z1-1;z+=tile)line3([0,0,z],[w,0,z],grout,.65);
 }
 function dim(a,b,label,vertical=false) {
   const A=project(a),B=project(b);
@@ -96,7 +101,7 @@ const plaster=['#f4f3ed','#dfe3da','#fafaf5','#c2c7bc'];
 const frame=['#42504b','#2c3934','#63716a','#444f49'];
 const metal=['#f6f6ef','#c8cdc3','#edf0e7','#a8b0a5'];
 function strip(x,z,w,d,base,h,colors){
-  const along=w>=d,span=along?w:d,n=Math.ceil(span/.48);
+  const along=w>=d,span=along?w:d,n=Math.ceil(span/480);
   for(let i=0;i<n;i++)block(x+(along?span*i/n:0),z+(along?0:span*i/n),
     along?span/n:w,along?d:span/n,base,h,colors.map((v,j)=>j===3?null:v));
 }
@@ -107,20 +112,20 @@ function glazing(){
   const cuts=[0,frontX/2,frontX,frontX+frontW*.62,end,(f+end)/2,f];
   for(let i=0;i<cuts.length-1;i++){
     const x=cuts[i],wd=cuts[i+1]-x,door=i===2||i===3;
-    if(wd<.0001)continue;
-    face([[x,.04,0],[x+wd,.04,0],[x+wd,h,0],[x,h,0]],glass,'#84948c');
-    if(!door)block(x,0,wd,.033,.60,.035,dark);
-    block(x,0,wd,.035,door?frontH-.035:h*.68,.035,dark);
-    block(x,0,wd,.04,0,.04,dark);
-    if(door)block((i===2?x+wd-.08:x+.055),.04,.022,.05,frontH*.42,frontH*.18,dark);
+    if(wd<=0)continue;
+    face([[x,40,0],[x+wd,40,0],[x+wd,h,0],[x,h,0]],glass,'#84948c');
+    if(!door)block(x,0,wd,33,600,35,dark);
+    block(x,0,wd,35,door?frontH-35:h*.68,35,dark);
+    block(x,0,wd,40,0,40,dark);
+    if(door)block((i===2?x+wd-80:x+55),40,22,50,frontH*.42,frontH*.18,dark);
   }
-  for(const x of cuts)block(x-.016,0,.032,.048,0,h,dark);
-  strip(0,0,f,.045,h-.035,.035,dark);
+  for(const x of cuts)block(x-16,0,32,48,0,h,dark);
+  strip(0,0,f,45,h-35,35,dark);
  }
 function architecture(){
   const {width:w,length:l,frontWidth:f,reception:r,height:h}=sizes;
   const back=r+l,farLeft=Math.sin(angle)>0,farBack=Math.cos(angle)>0;
-  const low=.16, wall=.085, leftH=farLeft?h:low,rightH=farLeft?low:h;
+  const low=160, wall=85, leftH=farLeft?h:low,rightH=farLeft?low:h;
   const {rearX,rearW,rearH:doorH}=sizes;
   const rearH=farBack?h:low;
   for(const [z,width,len] of [[0,f,r],[r,w,l]]){
@@ -130,25 +135,25 @@ function architecture(){
   strip(rearX+rearW,back,w-rearX-rearW,wall,0,rearH,plaster);
   if(farBack){
     strip(rearX,back,rearW,wall,doorH,h-doorH,plaster);
-    face([[rearX,.14,back+.05],[rearX+rearW,.14,back+.05],[rearX+rearW,doorH,back+.05],[rearX,doorH,back+.05]],'#333c36',null);
+    face([[rearX,140,back+50],[rearX+rearW,140,back+50],[rearX+rearW,doorH,back+50],[rearX,doorH,back+50]],'#333c36',null);
   }
-  block(rearX,back-.07,rearW,.16,0,.14,metal);
+  block(rearX,back-70,rearW,160,0,140,metal);
   if(!farBack)glazing();
   if(farBack){
-    const beam=Math.min(.32,h-doorH);
-    strip(w*.48,back-.17,w*.52,.18,h-beam,beam,plaster);
-    if(beam>.23)for(let i=0;i<3;i++)block(w*(.53+i*.17),back-.18,.11,.015,h-.23,.11,metal);
+    const beam=Math.min(320,h-doorH);
+    strip(w*.48,back-170,w*.52,180,h-beam,beam,plaster);
+    if(beam>230)for(let i=0;i<3;i++)block(w*(.53+i*.17),back-180,110,15,h-230,110,metal);
   }
-  if(!farLeft)strip(w-.17,r,.17,l,h-.28,.28,plaster);
+  if(!farLeft)strip(w-170,r,170,l,h-280,280,plaster);
   for(const item of faces.sort((a,b)=>a.sort-b.sort))polygon(item.p,item.color,item.edge,.55);
   faces=[];
   const {x:rx,w:rw}=radiator();
-  block(rx,back-.16,rw,.075,.2,.43,metal);
-  for(let i=0;i<12;i++)block(rx+i*rw/12,back-.205,rw/26,.08,.17,.5,metal);
+  block(rx,back-160,rw,75,200,430,metal);
+  for(let i=0;i<12;i++)block(rx+i*rw/12,back-205,rw/26,80,170,500,metal);
   const pipe=['#cdd2c7','#aab3a8','#e5e9df',null];
-  strip(.045,r,.045,l,.055,.045,pipe);strip(w-.08,r,.045,l,.055,.045,pipe);
-  strip(.045,back-.09,w-.09,.045,.055,.045,pipe);
-  if(farLeft)block(.015, r*.25,.19,Math.min(.8,r*.48),h-.54,.25,metal);
+  strip(45,r,45,l,55,45,pipe);strip(w-80,r,45,l,55,45,pipe);
+  strip(45,back-90,w-90,45,55,45,pipe);
+  if(farLeft)block(15, r*.25,190,Math.min(800,r*.48),h-540,250,metal);
   faces.sort((a,b)=>a.sort-b.sort);
   for(const f of faces)polygon(f.p,f.color,f.edge,.55);
 }
@@ -162,7 +167,7 @@ dividerView.onclick=()=>{
 };
 function partition(){
   const {width,reception:r,height}=sizes;
-  const h=fullDivider?height:.15,d=.085,z=r-d/2;
+  const h=fullDivider?height:150,d=85,z=r-d/2;
   const finish=['#ebece5','#bac5bc','#fcfcf7','#a5b1a6'];
   const trim=['#697f75','#485f54','#91a89c','#40594e'];
   const spans=[];
@@ -176,7 +181,7 @@ function partition(){
   for(const [x,w,y] of spans){
     if(w<=0||y>=h)continue;
     block(x,z,w,d,y,h-y,finish);
-    if(y===0)block(x,z-.006,w,d+.012,0,.075,metal);
+    if(y===0)block(x,z-6,w,d+12,0,75,metal);
   }
   const paint=()=>{
     for(const f of faces.sort((a,b)=>a.sort-b.sort)){
@@ -189,8 +194,8 @@ function partition(){
   paint();
   if(fullDivider){
     for(const {x,w,h:top} of dividerDoors(sizes)){
-      for(const u of [x-.038,x+w])block(u,z-.012,.038,d+.024,0,top,trim);
-      block(x-.038,z-.012,w+.076,d+.024,top,Math.min(.045,h-top),trim);
+      for(const u of [x-38,x+w])block(u,z-12,38,d+24,0,top,trim);
+      block(x-38,z-12,w+76,d+24,top,Math.min(45,h-top),trim);
     }
     paint();
   }
@@ -198,8 +203,8 @@ function partition(){
 function radiator(){
   const {width,rearX,rearW}=sizes;
   const right=width-rearX-rearW;
-  const w=Math.max(0,Math.min(width*.27,Math.max(rearX,right)-.1));
-  const x=rearX>=w+.1?Math.min(width*.32,rearX-w-.05):rearX+rearW+.05;
+  const w=Math.max(0,Math.min(width*.27,Math.max(rearX,right)-100));
+  const x=rearX>=w+100?Math.min(width*.32,rearX-w-50):rearX+rearW+50;
   return {x,w};
 }
 function plan(){
@@ -211,7 +216,7 @@ function plan(){
   for(const door of dividerDoors(sizes)){
     wall(start,r,door.x,r);
     start=door.x+door.w;
-    for(const x of [door.x,start])wall(x,r-.055,x,r+.055);
+    for(const x of [door.x,start])wall(x,r-55,x,r+55);
     line3([door.x,0,r],[start,0,r],'#8ea89e',.8);
   }
   wall(start,r,w,r);
@@ -219,17 +224,19 @@ function plan(){
   line3([0,0,0],[frontX,0,0],'#536960',4);line3([frontX+frontW,0,0],[f,0,0],'#536960',4);
   line3([frontX,0,0],[frontX+frontW,0,0],'#91a69c',1);
   const {x,w:rw}=radiator();
-  if(rw)polygon([[x,0,b-.2],[x+rw,0,b-.2],[x+rw,0,b-.07],[x,0,b-.07]],'#b5bdb1','#737f72');
-  dim([-.48,0,r],[-.48,0,b],fmt(l)+' м',true);dim([-.48,0,0],[-.48,0,r],fmt(r)+' м',true);
-  dim([0,0,b+.53],[w,0,b+.53],fmt(w)+' м');dim([0,0,-.56],[f,0,-.56],fmt(f)+' м');
-  dim([w+.58,0,0],[w+.58,0,b],fmt(sizes.totalLength)+' м',true);
+  if(rw)polygon([[x,0,b-200],[x+rw,0,b-200],[x+rw,0,b-70],[x,0,b-70]],'#b5bdb1','#737f72');
+  // Keep the dimension text clear of the walls at any drawing scale.
+  const gap=24/scale;
+  dim([-gap,0,r],[-gap,0,b],mm(l),true);dim([-gap,0,0],[-gap,0,r],mm(r),true);
+  dim([0,0,b+gap],[w,0,b+gap],mm(w));dim([0,0,-gap],[f,0,-gap],mm(f));
+  dim([w+gap,0,0],[w+gap,0,b],mm(sizes.totalLength),true);
 }
 // X is measured from the left wall, Z from reception toward the rear opening.
 let equipment=original.slice(),placements=structuredClone(initialPositions),selectedId=null;
 const rotateButton=document.querySelector('#rotateMachine');
 let hitFaces=[],machineButtons=[];
 function dimensions(m){
-  return [m.length,m.depth,m.height].map(v=>fmt(v*100)).join(' × ');
+  return [m.length,m.depth,m.height].join(' × ');
 }
 function renderList(){
   machineButtons=equipment.map(m=>{
@@ -238,7 +245,7 @@ function renderList(){
     b.innerHTML='<b></b><span></span><i aria-hidden="true"></i>';
     b.querySelector('b').textContent=m.id;
     const small=document.createElement('small');
-    small.textContent=dimensions(m)+' см';
+    small.textContent=dimensions(m)+' мм';
     b.querySelector('span').append(m.label,small);
     b.classList.toggle('drag',topView);
     bindMachine(b,m);
@@ -251,7 +258,7 @@ function machines(){
     const p=placements[item.id],m=footprint(item,p.turns);
     const x=Math.max(0,Math.min(sizes.width-m.w,p.x));
     const zone=p.zone??'workshop',{start,length}=bounds(sizes,zone);
-    return {...m,x,zone,z:start+Math.max(0,length-m.d)*p.position};
+    return {...m,x,zone,z:start+Math.round(Math.max(0,length-m.d)*p.position)};
   });
 }
 const graphite=['#394743','#293731','#52635c','#314039'];
@@ -281,60 +288,60 @@ function machineMesh(m){
     }
   }
   function stands(){
-    for(const u of [.08,L-.16]){
-      part(u,.06,.08,D-.12,0,.07,graphite);
-      part(u,D*.5-.05,.08,.1,.07,.76,graphite);
+    for(const u of [80,L-160]){
+      part(u,60,80,D-120,0,70,graphite);
+      part(u,D*.5-50,80,100,70,760,graphite);
     }
-    part(.11,D*.5-.03,L-.22,.06,.30,.07,graphite);
+    part(110,D*.5-30,L-220,60,300,70,graphite);
   }
   if(m.name==='laser'){
-    part(.08,.08,L-.16,D-.16,0,.14,graphite);
-    part(0,0,L,D,.14,.76,sage);
-    part(.03,.03,L-.06,D-.06,.9,.18,sage);
-    part(.12,.14,L-.48,D-.34,1.08,.02,graphite);
-    part(L-.27,.22,.15,.20,1.08,.02,blue);
+    part(80,80,L-160,D-160,0,140,graphite);
+    part(0,0,L,D,140,760,sage);
+    part(30,30,L-60,D-60,900,180,sage);
+    part(120,140,L-480,D-340,1080,20,graphite);
+    part(L-270,220,150,200,1080,20,blue);
   }else if(m.name==='printer'){
-    stands();part(0,.13,L,D-.20,.80,.40,blue);
-    part(.08,.16,L-.16,D-.29,1.20,.05,graphite);
-    roller(.13,D-.12,.57,L-.26,.12,metal);
-    part(.15,0,L-.30,.20,.81,.035,metal);
+    stands();part(0,130,L,D-200,800,400,blue);
+    part(80,160,L-160,D-290,1200,50,graphite);
+    roller(130,D-120,570,L-260,120,metal);
+    part(150,0,L-300,200,810,35,metal);
   }else if(m.name==='laminator'){
-    stands();part(0,0,L,D,.81,.045,metal);
-    for(const u of [0,L-.09])part(u,.11,.09,D-.22,.855,H-.855,sage);
-    roller(.09,D*.54,.97,L-.18,.075,graphite);
-    part(L-.035,.06,.035,.30,1.05,.04,graphite);
+    stands();part(0,0,L,D,810,45,metal);
+    for(const u of [0,L-90])part(u,110,90,D-220,855,H-855,sage);
+    roller(90,D*.54,970,L-180,75,graphite);
+    part(L-35,60,35,300,1050,40,graphite);
   }else if(m.name==='uvPrinter'){
-    const bodyW=1.188,bodyD=.972,standH=.80;
+    const bodyW=1188,bodyD=972,standH=800;
     const left=(L-bodyW)/2,back=(D-bodyD)/2;
-    part(.04,.04,L-.08,D-.08,0,standH-.04,sage);
-    part(0,0,L,D,standH-.04,.04,graphite);
-    part(left,back,bodyW,bodyD,standH,.19,graphite);
-    part(left,back,bodyW,bodyD,standH+.19,.39,metal);
-    part(left+.09,back+.14,bodyW-.28,bodyD-.23,standH+.58,.017,graphite);
-    part(left+bodyW-.15,back+.69,.10,.11,standH+.58,.012,blue);
+    part(40,40,L-80,D-80,0,standH-40,sage);
+    part(0,0,L,D,standH-40,40,graphite);
+    part(left,back,bodyW,bodyD,standH,190,graphite);
+    part(left,back,bodyW,bodyD,standH+190,390,metal);
+    part(left+90,back+140,bodyW-280,bodyD-230,standH+580,17,graphite);
+    part(left+bodyW-150,back+690,100,110,standH+580,12,blue);
   }else if(m.name==='plotter'){
-    stands();part(0,.12,L,D-.24,.81,.10,graphite);
-    part(0,.24,L,.18,.96,.19,metal);
-    for(const u of [0,L-.12])part(u,.10,.12,D-.20,.91,.24,blue);
-    part(L*.64,.15,.13,.14,.91,.17,sage);
+    stands();part(0,120,L,D-240,810,100,graphite);
+    part(0,240,L,180,960,190,metal);
+    for(const u of [0,L-120])part(u,100,120,D-200,910,240,blue);
+    part(L*.64,150,130,140,910,170,sage);
   }else if(m.name==='rack'){
-    for(const u of [0,L-.04])for(const v of [0,D-.04])part(u,v,.04,.04,0,H,graphite);
-    for(let i=0;i<5;i++)part(0,0,L,D,.06+i*(H-.10)/4,.04,timber);
+    for(const u of [0,L-40])for(const v of [0,D-40])part(u,v,40,40,0,H,graphite);
+    for(let i=0;i<5;i++)part(0,0,L,D,60+i*(H-100)/4,40,timber);
   }else if(m.name==='desk'){
     // Desk with a pedestal, modesty panel, keyboard and mouse mat.
     const oak=['#b08054','#98704c','#e4bf91','#936c46'];
-    part(.03,.05,.045,D-.1,0,H-.05,graphite);
-    part(.075,D-.1,L-.15,.035,.34,.35,metal);
-    part(L-.44,.04,.4,D-.08,.03,H-.08,metal);
+    part(30,50,45,D-100,0,H-50,graphite);
+    part(75,D-100,L-150,35,340,350,metal);
+    part(L-440,40,400,D-80,30,H-80,metal);
     for(let i=0;i<3;i++){
-      part(L-.43,.026,.38,.015,.05+i*.215,.202,plaster);
-      part(L-.295,.015,.11,.012,.19+i*.215,.015,graphite);
+      part(L-430,26,380,15,50+i*215,202,plaster);
+      part(L-295,15,110,12,190+i*215,15,graphite);
     }
-    part(0,0,L,D,H-.055,.04,oak);
-    part(.24,.105,.48,.165,H-.015,.015,graphite);
-    part(.755,.075,.155,.205,H-.015,.008,blue);
-    part(.805,.12,.055,.10,H-.007,.007,metal);
-    part(.295,.445,.38,.17,H-.015,.015,graphite);
+    part(0,0,L,D,H-55,40,oak);
+    part(240,105,480,165,H-15,15,graphite);
+    part(755,75,155,205,H-15,8,blue);
+    part(805,120,55,100,H-7,7,metal);
+    part(295,445,380,170,H-15,15,graphite);
   }else if(m.name==='chair'){
     const fabric=['#467170','#2f514e','#68918a','#274c49'];
     const cx=L/2,cz=D/2;
@@ -352,24 +359,24 @@ function machineMesh(m){
     }
     for(let i=0;i<5;i++){
       const a=2*Math.PI*i/5,dx=Math.cos(a),dz=Math.sin(a);
-      const spoke=(l,b)=>xyz(cx+l*dx-b*dz,cz+l*dz+b*dx,.095);
-      face([spoke(0,-.024),spoke(.28,-.016),spoke(.28,.016),spoke(0,.024)],graphite[2],graphite[3]);
-      cushion(cx+.28*dx,cz+.28*dz,.075,.065,0,.085,graphite);
+      const spoke=(l,b)=>xyz(cx+l*dx-b*dz,cz+l*dz+b*dx,95);
+      face([spoke(0,-24),spoke(280,-16),spoke(280,16),spoke(0,24)],graphite[2],graphite[3]);
+      cushion(cx+280*dx,cz+280*dz,75,65,0,85,graphite);
     }
-    cushion(cx,cz,.085,.085,.085,.345,graphite);
-    cushion(cx,.29,.51,.48,.415,.085,fabric);
-    for(const u of [.025,L-.065]){
-      part(u,.32,.04,.05,.39,.27,graphite);
-      cushion(u+.02,.30,.085,.26,.66,.04,graphite);
+    cushion(cx,cz,85,85,85,345,graphite);
+    cushion(cx,290,510,480,415,85,fabric);
+    for(const u of [25,L-65]){
+      part(u,320,40,50,390,270,graphite);
+      cushion(u+20,300,85,260,660,40,graphite);
     }
-    part(cx-.055,.54,.11,.045,.40,.56,graphite);
-    cushion(cx,.565,.49,.105,.52,.47,fabric);
-    cushion(cx,.59,.32,.11,.995,H-.995,graphite);
+    part(cx-55,540,110,45,400,560,graphite);
+    cushion(cx,565,490,105,520,470,fabric);
+    cushion(cx,590,320,110,995,H-995,graphite);
   }else if(m.name==='custom'){
     part(0,0,L,D,0,H,sage);
   }else{
-    for(const u of [.055,L-.12])for(const v of [.055,D-.12])part(u,v,.065,.065,0,H-.07,graphite);
-    part(0,0,L,D,H-.07,.07,timber);
+    for(const u of [55,L-120])for(const v of [55,D-120])part(u,v,65,65,0,H-70,graphite);
+    part(0,0,L,D,H-70,70,timber);
   }
 }
 function drawMachines(){
@@ -402,7 +409,7 @@ function paintMachines(items){
     path(points,f.color,f.id===selectedId?'#ab631f':f.edge,f.id===selectedId?1.3:.65);
   }
   for(const m of items){
-    const [x,y]=project([m.x+m.w/2,m.height+.06,m.z+m.d/2]);
+    const [x,y]=project([m.x+m.w/2,m.height+60,m.z+m.d/2]);
     hitFaces.push({mark:{x,y},id:m.id});
     ctx.beginPath();ctx.arc(x,y,Math.max(10,String(m.id).length*4+2),0,2*Math.PI);ctx.fillStyle=m.id===selectedId?'#a34718':'#263b31';ctx.fill();
     ctx.strokeStyle='#f5f7f1';ctx.lineWidth=1.4;ctx.stroke();
@@ -410,7 +417,7 @@ function paintMachines(items){
   }
 }
 function redraw(){
-  document.querySelector('#workshopSize').textContent=fmt(sizes.length)+' × '+fmt(sizes.width)+' м';
+  document.querySelector('#workshopSize').textContent=sizes.length+' × '+mm(sizes.width);
   const rect=canvas.getBoundingClientRect();cw=rect.width;ch=rect.height;
   if(!cw||!ch)return;
   const ratio=Math.min(window.devicePixelRatio||1,2);
@@ -424,10 +431,10 @@ function redraw(){
   const lo=Math.min(...xs),hi=Math.max(...xs),up=Math.min(...ys),down=Math.max(...ys);
   scale=Math.min((cw-(topView?90:54))/(hi-lo),(ch-(topView?170:88))/(down-up))*zoom;
   ox=cw/2-scale*(hi+lo)/2;oy=ch/2-scale*(down+up)/2;
-  floor(f,0,r,.6,'#f4f4ed','#b8c0b6');floor(w,r,r+l,.4,'#d2c9b5','#aca693');
+  floor(f,0,r,600,'#f4f4ed','#b8c0b6');floor(w,r,r+l,400,'#d2c9b5','#aca693');
   faces=[];
   if(topView)plan();else architecture();
-  if(topView)tag('Ресепшн',[f*.53,.04,r*.53]);
+  if(topView)tag('Ресепшн',[f*.53,40,r*.53]);
   drawMachines();refreshSelection();
 }
 function mode(isTop){
@@ -480,8 +487,8 @@ function savePlacements(){persistProject();}
 function place(m,x,z){
   const {start,length}=bounds(sizes,m.zone);
   placements[m.id]={...(m.zone==='reception'?{zone:'reception'}:{}),
-    turns:m.turns,x:Math.max(0,Math.min(sizes.width-m.w,x)),
-    position:Math.max(0,Math.min(1,(z-start)/Math.max(.00001,length-m.d)))};
+    turns:m.turns,x:Math.max(0,Math.min(sizes.width-m.w,Math.round(x))),
+    position:Math.max(0,Math.min(1,Math.round(z-start)/Math.max(1,length-m.d)))};
 }
 function dragTo(m,x,z,cursorZ){
   const zone=cursorZ<sizes.reception?'reception':'workshop';
@@ -535,7 +542,7 @@ function populate(name,values){
   zoneField.value=values.id?(placements[values.id].zone??'workshop'):
     (name==='desk'||name==='chair'?'reception':'workshop');
   field('label').value=values.label;
-  for(const key of ['length','depth','height'])field(key).value=Number((values[key]*100).toFixed(2));
+  for(const key of ['length','depth','height'])field(key).value=values[key];
   for(const b of document.querySelectorAll('#palette button'))b.setAttribute('aria-pressed',String(b.dataset.type===name));
 }
 function beginEditor(action){
@@ -578,7 +585,7 @@ machineForm.onsubmit=e=>{
   if(!label){errorText.textContent='Введи название.';return;}
   const id=editing?.id??(Math.max(0,...equipment.map(m=>m.id))+1);
   const item={id,name:chosen,label};
-  for(const k of ['length','depth','height'])item[k]=Number((field(k).valueAsNumber/100).toFixed(4));
+  for(const k of ['length','depth','height'])item[k]=field(k).valueAsNumber;
   const zone=zoneField.value;
   const m=footprint({...item,zone},initialTurns);
   if(!fits(m,sizes)&&!fits(footprint(m,(initialTurns+1)%4),sizes)){
@@ -660,8 +667,8 @@ rotateButton.onclick=()=>{
     document.querySelector('#rotationStatus').textContent='Для поворота не хватает места между стенами.';
     return;
   }
-  const x=Math.max(0,Math.min(sizes.width-newWidth,m.x+(m.w-newWidth)/2));
-  const offset=Math.max(0,Math.min(freeZ,m.z-start+(m.d-newDepth)/2));
+  const x=Math.max(0,Math.min(sizes.width-newWidth,Math.round(m.x+(m.w-newWidth)/2)));
+  const offset=Math.max(0,Math.min(freeZ,Math.round(m.z-start+(m.d-newDepth)/2)));
   placements[m.id]={...placements[m.id],x,position:freeZ>0?offset/freeZ:0,turns:(m.turns+1)%4};
   savePlacements();selectMachine(m.id);
 };
@@ -734,7 +741,7 @@ function currentLayout() {
       turns: placed.turns ?? 0
     };
   }
-  return { room: Object.fromEntries(Object.keys(defaults).map(k=>[k,sizes[k]])), equipment, placements: positions };
+  return { unit: 'mm', room: Object.fromEntries(Object.keys(defaults).map(k=>[k,sizes[k]])), equipment, placements: positions };
 }
 
 const planStatus = document.querySelector('#planStatus');
@@ -742,7 +749,8 @@ const retrySave = document.querySelector('#retrySave');
 let serverRevision = null;
 let saveQueue = Promise.resolve();
 let hasConflict = false;
-function applyLayout(layout) {
+function applyLayout(input) {
+  const layout=normalizeLayout(input);
   sizes = roomSizes(layout.room);
   equipment=structuredClone(layout.equipment??original);
   placements=structuredClone(layout.placements);

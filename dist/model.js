@@ -1,34 +1,34 @@
 'use strict';
-// Shared by the browser, the portable viewer and the Node save endpoint. Units are metres.
+// Shared by the browser, the portable viewer and the Node save endpoint. Lengths and offsets are in millimetres. Placement.position is a fraction of free depth.
 const StudioModel = (() => {
   const templates = {
-    laser:     {label:'CO₂-лазер',length:2.05,depth:1.50,height:1.10},
-    printer:   {label:'Рулонный принтер',length:2.15,depth:.80,height:1.25,alongZ:true},
-    laminator: {label:'Ручной ламинатор',length:1.65,depth:.65,height:1.15,alongZ:true},
-    table:     {label:'Монтажный стол',length:2.50,depth:1.30,height:.90,alongZ:true},
-    uvPrinter: {label:'УФ-принтер',length:1.30,depth:1.05,height:1.397},
-    plotter:   {label:'Режущий плоттер',length:1.75,depth:.65,height:1.15},
-    rack:      {label:'Стеллаж',length:1.20,depth:.50,height:2},
-    desk:      {label:'Компьютерный стол',length:1.4,depth:.7,height:.75},
-    chair:     {label:'Компьютерное кресло',length:.65,depth:.65,height:1.15},
-    custom:    {label:'Свой предмет',length:1,depth:.60,height:.90}
+    laser:     {label:'CO₂-лазер',length:2050,depth:1500,height:1100},
+    printer:   {label:'Рулонный принтер',length:2150,depth:800,height:1250,alongZ:true},
+    laminator: {label:'Ручной ламинатор',length:1650,depth:650,height:1150,alongZ:true},
+    table:     {label:'Монтажный стол',length:2500,depth:1300,height:900,alongZ:true},
+    uvPrinter: {label:'УФ-принтер',length:1300,depth:1050,height:1397},
+    plotter:   {label:'Режущий плоттер',length:1750,depth:650,height:1150},
+    rack:      {label:'Стеллаж',length:1200,depth:500,height:2000},
+    desk:      {label:'Компьютерный стол',length:1400,depth:700,height:750},
+    chair:     {label:'Компьютерное кресло',length:650,depth:650,height:1150},
+    custom:    {label:'Свой предмет',length:1000,depth:600,height:900}
   };
   // The original layouts contained only five numbered placements.
   const original=['laser','printer','laminator','table','uvPrinter'].map((name,i)=>{
     const {label,length,depth,height}=templates[name];
     return {id:i+1,name,label,length,depth,height};
   });
-  const fallback=[[.6,.87],[5,.12],[4.9,.62],[2.25,.40],[1.75,.03]];
+  const fallback=[[600,.87],[5000,.12],[4900,.62],[2250,.40],[1750,.03]];
   const initialPositions=Object.fromEntries(fallback.map(([x,position],i)=>[i+1,{x,position,turns:0}]));
   const doors=['front','gate','second','rear'];
-  const round=n=>Math.round(n*1000)/1000;
+  const round=Math.round;
   const centeredX=(x,w,opening)=>round(x+(w-opening)/2);
   function roomConfig(room={}){
-    const width=room.width??6.5;
-    const s={totalLength:11.6,width,reception:2.4,height:2.6,
-      gateX:.25,gateW:.88,gateH:2.02,frontX:round(width*.38),frontW:round(width*.29),frontH:2.02,
-      rearX:round(width*.64),rearW:round(Math.min(.86,width*.24)),rearH:2.02,
-      secondW:.9,secondH:2.02,...room};
+    const width=room.width??6500;
+    const s={totalLength:11600,width,reception:2400,height:2600,
+      gateX:250,gateW:880,gateH:2020,frontX:round(width*.38),frontW:round(width*.29),frontH:2020,
+      rearX:round(width*.64),rearW:round(Math.min(860,width*.24)),rearH:2020,
+      secondW:room.frontW??round(width*.29),secondH:2020,...room};
     if(room.secondX===undefined){
       s.secondX=centeredX(s.frontX,s.frontW,s.secondW);
       // A legacy layout can already have a door opposite the entrance.
@@ -46,22 +46,48 @@ const StudioModel = (() => {
   const within=(v,a,b)=>Number.isFinite(v)&&v>=a&&v<=b;
   function roomError(room){
     const {totalLength,width,height,reception}=room;
-    if(!within(totalLength,4,100)||!within(width,3,100)||!within(height,2.1,8))
+    if(!Object.keys(roomConfig()).every(k=>Number.isInteger(room[k])))return 'Укажи размеры и отступы в целых миллиметрах.';
+    if(!within(totalLength,4000,100000)||!within(width,3000,100000)||!within(height,2100,8000))
       return 'Проверь длину, ширину и высоту помещения.';
-    if(!within(reception,1,totalLength-2+1e-8))return 'Оставь для цеха не менее 2 м длины.';
+    if(!within(reception,1000,totalLength-2000))return 'Оставь для цеха не менее 2000 мм длины.';
     for(const key of doors){
       const x=room[key+'X'],w=room[key+'W'];
       const title={gate:'Дверь в цех',front:'Вход',rear:'Задний проём',second:'Второй вход'}[key];
-      if(!within(room[key+'H'],.3,height))return title+' — высота должна быть от 0,3 м до высоты потолка.';
-      if(key==='second'&&w===0&&within(x,0,100))continue;
-      if(!within(w,.3,width)||!within(x,0,width-w+1e-8)){
-        return title+' выходит за стену. Сумма отступа и ширины должна быть не больше '+width.toLocaleString('ru-RU')+' м.';
+      if(!within(room[key+'H'],300,height))return title+' — высота должна быть от 300 мм до высоты потолка.';
+      if(key==='second'&&w===0&&within(x,0,100000))continue;
+      if(!Number.isFinite(w)||w<300)return title+' — укажи ширину от 300 мм.';
+      if(!within(x,0,width-w)){
+        return title+' выходит за стену. Сумма отступа и ширины должна быть не больше '+width+' мм.';
       }
     }
     if(room.secondW&&overlapDoors(room))return 'Два проёма в перегородке пересекаются. Измени ширину или отступ.';
     return '';
   }
-  function valid(layout){
+  // Files without a unit marker predate the move to mm. Never scale a marked file twice.
+  function normalizeLayout(layout){
+    if(!layout?.room || typeof layout.room!=='object' || Array.isArray(layout.room) ||
+       !layout.placements || typeof layout.placements!=='object' ||
+       Array.isArray(layout.placements))return null;
+    if(layout.unit!==undefined)return layout.unit==='mm'?layout:null;
+    const copy=structuredClone(layout);
+    const asMM=n=>Number.isFinite(n)?Math.round(n*1000):NaN;
+    for(const key of Object.keys(roomConfig())){
+      if(Object.hasOwn(copy.room,key))copy.room[key]=asMM(copy.room[key]);
+    }
+    if(Array.isArray(copy.equipment)){
+      for(const item of copy.equipment){
+        if(!item||typeof item!=='object')return null;
+        for(const k of ['length','depth','height'])item[k]=asMM(item[k]);
+      }
+    }
+    for(const p of Object.values(copy.placements)){
+      if(!p||typeof p!=='object')return null;
+      p.x=asMM(p.x);
+    }
+    return {...copy,unit:'mm'};
+  }
+  function valid(input){
+    const layout=normalizeLayout(input);
     if(!layout?.room||roomError(roomConfig(layout.room)))return false;
     const {width}=roomConfig(layout.room);
     const items=layout.equipment===undefined?original:layout.equipment;
@@ -73,10 +99,11 @@ const StudioModel = (() => {
       if(!m||!Number.isSafeInteger(m.id)||m.id<1||seen.has(m.id)||
          typeof m.name!=='string'||!Object.hasOwn(templates,m.name)||
          typeof m.label!=='string'||!m.label.trim()||m.label.length>80||
-         !within(m.length,.01,100)||!within(m.depth,.01,100)||!within(m.height,.01,8))return false;
+         ![m.length,m.depth,m.height].every(Number.isInteger)||
+         !within(m.length,10,100000)||!within(m.depth,10,100000)||!within(m.height,10,8000))return false;
       seen.add(m.id);
       const p=pos[m.id];
-      return within(p?.x,0,width)&&(p.zone===undefined||p.zone==='reception'||p.zone==='workshop')&&within(p.position,0,1)&&Number.isInteger(p.turns)&&
+      return Number.isInteger(p?.x)&&within(p.x,0,width)&&(p.zone===undefined||p.zone==='reception'||p.zone==='workshop')&&within(p.position,0,1)&&Number.isInteger(p.turns)&&
         within(p.turns,0,3)&&(p.placed===undefined||typeof p.placed==='boolean');
     });
   }
@@ -96,9 +123,9 @@ const StudioModel = (() => {
     const zone=m.zone??'workshop',front=zone==='reception';
     const {start,length}=bounds(s,zone);
     const obstacles=[...others.filter(o=>(o.zone??'workshop')===zone),
-      ...dividerDoors(s).map(({x,w})=>({x,w,z:s.reception-(front ? .65 : 0),d:.65})),
-      front?{x:s.frontX,w:s.frontW,z:0,d:.65}:{x:s.rearX,w:s.rearW,z:s.totalLength-.65,d:.65}];
-    for(const gap of [.10,0]){
+      ...dividerDoors(s).map(({x,w})=>({x,w,z:s.reception-(front ? 650 : 0),d:650})),
+      front?{x:s.frontX,w:s.frontW,z:0,d:650}:{x:s.rearX,w:s.rearW,z:s.totalLength-650,d:650}];
+    for(const gap of [100,0]){
       const edges=(a,b,start)=>[start,...new Set(obstacles.map(o=>o[a]+o[b]+gap))].sort((a,b)=>a-b);
       const xs=edges('x','w',gap),zs=edges('z','d',start+gap);
       for(const angle of [turns,(turns+1)%4]){
@@ -115,6 +142,6 @@ const StudioModel = (() => {
       }
     }
   }
-  return {templates,original,initialPositions,doors,centeredX,dividerDoors,bounds,roomConfig,roomError,valid,footprint,intersects,fits,freeSpot};
+  return {normalizeLayout,templates,original,initialPositions,doors,centeredX,dividerDoors,bounds,roomConfig,roomError,valid,footprint,intersects,fits,freeSpot};
 })();
 if(typeof module!=='undefined')module.exports=StudioModel;
