@@ -48,10 +48,16 @@ dialog .heading button{font-size:20px;padding:3px 9px;border:0}
 #palette [aria-pressed=true]{background:#edf4e8;border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green)}
 .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
 @media(max-width:480px){dialog{padding:14px}#palette{grid-template-columns:repeat(2,1fr)}#palette button{flex-direction:row;text-align:left;padding:6px}#palette canvas{width:42px}.items{grid-template-columns:1fr}}
+#dividerView{position:absolute;top:12px;right:12px;font-size:12px;box-shadow:0 1px 4px #20342a19}
+#form #alignDoor{font-size:13px;padding:6px;color:var(--green);background:#f0f5ed}
+#form .triple input{padding:7px 3px}
+#zone{font:inherit;color:inherit;padding:7px;border:1px solid var(--line);border-radius:6px;background:white;margin-left:10px}
+@media(min-width:560px){dialog{width:540px}#palette{grid-template-columns:repeat(5,1fr)}}
+@media(max-width:440px){.view-label{max-width:100px}}
 </style></head><body>
 <header><strong>TOP <span>Studio</span></strong><small>План мастерской</small><button type="button" id="exportHtml">Сохранить HTML ↓</button></header>
 <main><div class="heading"><h1>Помещение</h1><div class="tabs" aria-label="Вид модели"><button id="two" aria-pressed="true">План сверху</button><button id="three" aria-pressed="false">3D-модель</button></div></div>
-<div class="layout"><section class="view"><div class="stage"><canvas id="scene" tabindex="0" aria-label="План мастерской с оборудованием"></canvas><div class="view-label" id="viewLabel"></div><button id="rotateMachine" class="on-object" hidden title="Повернуть выбранный предмет на 90°">↻ 90°</button><div class="zoom"><button id="minus" aria-label="Уменьшить">−</button><button id="plus" aria-label="Увеличить">+</button><button id="home">Общий вид</button></div></div><div class="caption" id="hint"></div></section>
+<div class="layout"><section class="view"><div class="stage"><canvas id="scene" tabindex="0" aria-label="План мастерской с оборудованием"></canvas><div class="view-label" id="viewLabel"></div><button id="rotateMachine" class="on-object" hidden title="Повернуть выбранный предмет на 90°">↻ 90°</button><button id="dividerView" hidden type="button" aria-pressed="true">Снизить перегородку</button><div class="zoom"><button id="minus" aria-label="Уменьшить">−</button><button id="plus" aria-label="Увеличить">+</button><button id="home">Общий вид</button></div></div><div class="caption" id="hint"></div></section>
 <aside><div class="sideTabs" aria-label="Панель"><button id="itemsTab" aria-pressed="true">Оборудование</button><button id="settingsTab" aria-pressed="false">Настройки</button></div>
 <section id="inventory">
 <button class="primary" type="button" id="addMachine">＋ Добавить оборудование</button>
@@ -63,15 +69,33 @@ dialog .heading button{font-size:20px;padding:3px 9px;border:0}
 <div class="items" id="items"></div></section>
 <section id="settings" hidden><h2>Помещение</h2><form id="form"><div class="section"><label>Общая длина, м<input name="totalLength" type="number" min="4" max="100" step=".01" required></label><label>Ширина, м<input name="width" type="number" min="3" max="100" step=".01" required></label><label>Высота, м<input name="height" type="number" min="2.1" max="8" step=".01" required></label><label>Глубина ресепшна, м<input name="reception" type="number" min="1" max="98" step=".01" required></label></div><div class="section"><strong>Цех · <span id="workshopSize"></span></strong></div>
 <div class="section"><h2>Проёмы, м</h2><p class="note">Отступ от левой стены до начала проёма, если смотреть от входа в сторону цеха.</p>
-<fieldset><legend>Дверь из ресепшна в цех</legend><div class="pair"><label>Отступ слева<input name="gateX" type="number" min="0" max="100" step="0.001" required></label><label>Ширина<input name="gateW" type="number" min="0.3" max="100" step="0.001" required></label></div></fieldset>
-<fieldset><legend>Вход с улицы</legend><div class="pair"><label>Отступ слева<input name="frontX" type="number" min="0" max="100" step="0.001" required></label><label>Ширина<input name="frontW" type="number" min="0.3" max="100" step="0.001" required></label></div></fieldset>
-<fieldset><legend>Задний проём</legend><div class="pair"><label>Отступ слева<input name="rearX" type="number" min="0" max="100" step="0.001" required></label><label>Ширина<input name="rearW" type="number" min="0.3" max="100" step="0.001" required></label></div></fieldset></div>
+<fieldset><legend>Вход с улицы</legend><div class="pair triple">
+<label>Слева<input name="frontX" type="number" min="0" max="100" step="0.001" required></label>
+<label>Ширина<input name="frontW" type="number" min="0.3" max="100" step="0.001" required></label>
+<label>Высота<input name="frontH" type="number" min="0.3" max="8" step="0.001" required></label>
+</div></fieldset>
+<fieldset><legend>Дверь из ресепшна в цех</legend><div class="pair triple">
+<label>Слева<input name="gateX" type="number" min="0" max="100" step="0.001" required></label>
+<label>Ширина<input name="gateW" type="number" min="0.3" max="100" step="0.001" required></label>
+<label>Высота<input name="gateH" type="number" min="0.3" max="8" step="0.001" required></label>
+</div></fieldset>
+<fieldset><legend>Второй вход в перегородке</legend><div class="pair triple">
+<label>Слева<input name="secondX" type="number" min="0" max="100" step="0.001" required></label>
+<label>Ширина<input name="secondW" type="number" min="0" max="100" step="0.001" required></label>
+<label>Высота<input name="secondH" type="number" min="0.3" max="8" step="0.001" required></label>
+</div><button type="button" id="alignDoor">По центру уличного входа</button><p class="note">Ширина 0 скрывает второй вход.</p></fieldset>
+<fieldset><legend>Задний проём</legend><div class="pair triple">
+<label>Слева<input name="rearX" type="number" min="0" max="100" step="0.001" required></label>
+<label>Ширина<input name="rearW" type="number" min="0.3" max="100" step="0.001" required></label>
+<label>Высота<input name="rearH" type="number" min="0.3" max="8" step="0.001" required></label>
+</div></fieldset></div>
 <button class="primary" type="submit">Применить размеры</button></form><p class="note" id="status" role="status"></p></section></aside></div>
 <div class="foot"><span id="planStatus" role="status"></span><button id="retrySave" hidden>Повторить сохранение</button><span id="fitNote" hidden></span></div></main><div id="ghost" class="ghost" hidden></div>
 <dialog id="machineDialog" aria-labelledby="machineHeading">
 <form id="machineForm">
 <div class="heading"><h2 id="machineHeading">Добавить оборудование</h2><button type="button" id="closeDialog" aria-label="Закрыть">×</button></div>
 <div id="palette" role="group" aria-label="Шаблоны оборудования"></div>
+<label>Зона<select id="zone"><option value="workshop">Цех</option><option value="reception">Ресепшн</option></select></label>
 <label>Название<input name="label" maxlength="80" required></label>
 <fieldset><legend>Габариты корпуса, см</legend><div class="triple">
 <label>Длина<input type="number" name="length" min="1" max="10000" step=".01" required></label>
@@ -81,7 +105,7 @@ dialog .heading button{font-size:20px;padding:3px 9px;border:0}
 <p class="note" id="machineError" role="alert"></p>
 <div class="actions"><button type="button" id="cancelMachine">Отмена</button><button class="primary" type="submit" id="submitMachine">Добавить на план</button></div>
 </form></dialog>
-<script type="application/json" id="bundledLayout">{"room":{"reception":2.4,"height":2.6},"placements":{"1":{"x":0.18755922670717662,"position":0.9369554372313159,"turns":0},"2":{"x":3.9061754597903766,"position":0.09620604577296787,"turns":1},"3":{"x":4.0320991241435635,"position":0.25965216048521206,"turns":1},"4":{"x":4.0780251779636565,"position":0.5960772975167505,"turns":2},"5":{"x":2.50615234375,"position":0.9190469835069447,"turns":0}}}</script>
+<script type="application/json" id="bundledLayout">{"room":{"totalLength":11.6,"width":6.5,"reception":2.4,"height":2.6,"gateX":0.25,"gateW":0.88,"gateH":2.02,"frontX":2.47,"frontW":1.885,"frontH":2.02,"rearX":4.16,"rearW":0.86,"rearH":2.02,"secondW":0.9,"secondH":2.02,"secondX":2.963},"placements":{"1":{"x":0.18755922670717662,"position":0.9369554372313159,"turns":0},"2":{"x":3.9061754597903766,"position":0.09620604577296787,"turns":1},"3":{"x":4.0320991241435635,"position":0.25965216048521206,"turns":1},"4":{"x":4.0780251779636565,"position":0.5960772975167505,"turns":2},"5":{"x":2.50615234375,"position":0.9190469835069447,"turns":0},"6":{"x":4.75,"position":0.3,"turns":2,"zone":"reception"},"7":{"x":5.245,"position":0.79,"turns":2,"zone":"reception"}},"equipment":[{"id":1,"name":"laser","label":"CO₂-лазер","length":2.05,"depth":1.5,"height":1.1},{"id":2,"name":"printer","label":"Рулонный принтер","length":2.15,"depth":0.8,"height":1.25},{"id":3,"name":"laminator","label":"Ручной ламинатор","length":1.65,"depth":0.65,"height":1.15},{"id":4,"name":"table","label":"Монтажный стол","length":2.5,"depth":1.3,"height":0.9},{"id":5,"name":"uvPrinter","label":"УФ-принтер","length":1.3,"depth":1.05,"height":1.397},{"id":6,"name":"desk","label":"Компьютерный стол","length":1.4,"depth":0.7,"height":0.75},{"id":7,"name":"chair","label":"Компьютерное кресло","length":0.65,"depth":0.65,"height":1.15}]}</script>
 <script>'use strict';
 // Shared by the browser, the portable viewer and the Node save endpoint. Units are metres.
 const StudioModel = (() => {
@@ -93,6 +117,8 @@ const StudioModel = (() => {
     uvPrinter: {label:'УФ-принтер',length:1.30,depth:1.05,height:1.397},
     plotter:   {label:'Режущий плоттер',length:1.75,depth:.65,height:1.15},
     rack:      {label:'Стеллаж',length:1.20,depth:.50,height:2},
+    desk:      {label:'Компьютерный стол',length:1.4,depth:.7,height:.75},
+    chair:     {label:'Компьютерное кресло',length:.65,depth:.65,height:1.15},
     custom:    {label:'Свой предмет',length:1,depth:.60,height:.90}
   };
   // The original layouts contained only five numbered placements.
@@ -102,13 +128,28 @@ const StudioModel = (() => {
   });
   const fallback=[[.6,.87],[5,.12],[4.9,.62],[2.25,.40],[1.75,.03]];
   const initialPositions=Object.fromEntries(fallback.map(([x,position],i)=>[i+1,{x,position,turns:0}]));
-  const doors=['gate','front','rear'];
+  const doors=['front','gate','second','rear'];
   const round=n=>Math.round(n*1000)/1000;
+  const centeredX=(x,w,opening)=>round(x+(w-opening)/2);
   function roomConfig(room={}){
     const width=room.width??6.5;
-    return {totalLength:11.6,width,reception:2.4,height:2.6,
-      gateX:.25,gateW:.88,frontX:round(width*.38),frontW:round(width*.29),
-      rearX:round(width*.64),rearW:round(Math.min(.86,width*.24)),...room};
+    const s={totalLength:11.6,width,reception:2.4,height:2.6,
+      gateX:.25,gateW:.88,gateH:2.02,frontX:round(width*.38),frontW:round(width*.29),frontH:2.02,
+      rearX:round(width*.64),rearW:round(Math.min(.86,width*.24)),rearH:2.02,
+      secondW:.9,secondH:2.02,...room};
+    if(room.secondX===undefined){
+      s.secondX=centeredX(s.frontX,s.frontW,s.secondW);
+      // A legacy layout can already have a door opposite the entrance.
+      if(room.secondW===undefined&&(s.secondX<0||s.secondX+s.secondW>width||overlapDoors(s))){
+        s.secondW=0;s.secondX=0;
+      }
+    }
+    return s;
+  }
+  const overlapDoors=s=>s.secondX<s.gateX+s.gateW-1e-8&&s.gateX<s.secondX+s.secondW-1e-8;
+  function dividerDoors(s){
+    return ['gate','second'].filter(k=>s[k+'W']>0)
+      .map(k=>({x:s[k+'X'],w:s[k+'W'],h:s[k+'H']})).sort((a,b)=>a.x-b.x);
   }
   const within=(v,a,b)=>Number.isFinite(v)&&v>=a&&v<=b;
   function roomError(room){
@@ -118,11 +159,14 @@ const StudioModel = (() => {
     if(!within(reception,1,totalLength-2+1e-8))return 'Оставь для цеха не менее 2 м длины.';
     for(const key of doors){
       const x=room[key+'X'],w=room[key+'W'];
+      const title={gate:'Дверь в цех',front:'Вход',rear:'Задний проём',second:'Второй вход'}[key];
+      if(!within(room[key+'H'],.3,height))return title+' — высота должна быть от 0,3 м до высоты потолка.';
+      if(key==='second'&&w===0&&within(x,0,100))continue;
       if(!within(w,.3,width)||!within(x,0,width-w+1e-8)){
-        const title={gate:'Дверь в цех',front:'Вход',rear:'Задний проём'}[key];
         return title+' выходит за стену. Сумма отступа и ширины должна быть не больше '+width.toLocaleString('ru-RU')+' м.';
       }
     }
+    if(room.secondW&&overlapDoors(room))return 'Два проёма в перегородке пересекаются. Измени ширину или отступ.';
     return '';
   }
   function valid(layout){
@@ -140,7 +184,7 @@ const StudioModel = (() => {
          !within(m.length,.01,100)||!within(m.depth,.01,100)||!within(m.height,.01,8))return false;
       seen.add(m.id);
       const p=pos[m.id];
-      return within(p?.x,0,width)&&within(p.position,0,1)&&Number.isInteger(p.turns)&&
+      return within(p?.x,0,width)&&(p.zone===undefined||p.zone==='reception'||p.zone==='workshop')&&within(p.position,0,1)&&Number.isInteger(p.turns)&&
         within(p.turns,0,3)&&(p.placed===undefined||typeof p.placed==='boolean');
     });
   }
@@ -150,31 +194,36 @@ const StudioModel = (() => {
     return {...m,alongZ,turns,w:vertical?m.depth:m.length,d:vertical?m.length:m.depth};
   }
   const intersects=(a,b)=>a.x<b.x+b.w-1e-8&&b.x<a.x+a.w-1e-8&&a.z<b.z+b.d-1e-8&&b.z<a.z+a.d-1e-8;
+  function bounds(s,zone){
+    return zone==='reception'?{start:0,length:s.reception}:{start:s.reception,length:s.totalLength-s.reception};
+  }
   function fits(m,s){
-    return m.w<=s.width+1e-8&&m.d<=s.length+1e-8&&m.height<=s.height+1e-8;
+    return m.w<=s.width+1e-8&&m.d<=bounds(s,m.zone).length+1e-8&&m.height<=s.height+1e-8;
   }
   function freeSpot(m,s,others,turns=0){
-    // Search at obstacle edges, first with a gap, then allow flush placement.
-    const obstacles=[...others,{x:s.gateX,w:s.gateW,z:s.reception,d:.65},
-      {x:s.rearX,w:s.rearW,z:s.totalLength-.65,d:.65}];
+    const zone=m.zone??'workshop',front=zone==='reception';
+    const {start,length}=bounds(s,zone);
+    const obstacles=[...others.filter(o=>(o.zone??'workshop')===zone),
+      ...dividerDoors(s).map(({x,w})=>({x,w,z:s.reception-(front ? .65 : 0),d:.65})),
+      front?{x:s.frontX,w:s.frontW,z:0,d:.65}:{x:s.rearX,w:s.rearW,z:s.totalLength-.65,d:.65}];
     for(const gap of [.10,0]){
       const edges=(a,b,start)=>[start,...new Set(obstacles.map(o=>o[a]+o[b]+gap))].sort((a,b)=>a-b);
-      const xs=edges('x','w',gap),zs=edges('z','d',s.reception+gap);
+      const xs=edges('x','w',gap),zs=edges('z','d',start+gap);
       for(const angle of [turns,(turns+1)%4]){
         const item=footprint(m,angle);
         if(!fits(item,s))continue;
         for(const z of zs){
-          if(z+item.d>s.totalLength+1e-8)break;
+          if(z+item.d>start+length+1e-8)break;
           for(const x of xs){
             if(x+item.w>s.width+1e-8)break;
-            const candidate={...item,x,z};
+            const candidate={...item,x,z,zone};
             if(!obstacles.some(o=>intersects(candidate,o)))return candidate;
           }
         }
       }
     }
   }
-  return {templates,original,initialPositions,doors,roomConfig,roomError,valid,footprint,intersects,fits,freeSpot};
+  return {templates,original,initialPositions,doors,centeredX,dividerDoors,bounds,roomConfig,roomError,valid,footprint,intersects,fits,freeSpot};
 })();
 if(typeof module!=='undefined')module.exports=StudioModel;
 </script>
@@ -185,7 +234,7 @@ const form = document.querySelector('#form');
 const initialDocument = document.documentElement.cloneNode(true);
 const bundled=JSON.parse(document.querySelector('#bundledLayout')?.textContent||'null');
 const localProject=!bundled&&location.hostname==='127.0.0.1';
-const {templates,original,initialPositions,roomConfig,roomError,valid,footprint,intersects,fits,freeSpot}=StudioModel;
+const {dividerDoors,bounds,centeredX,templates,original,initialPositions,roomConfig,roomError,valid,footprint,intersects,fits,freeSpot}=StudioModel;
 const defaults=roomConfig();
 function roomSizes(values){
   const room=roomConfig(values);
@@ -197,6 +246,13 @@ function fillSettings(){
 }
 fillSettings();
 form.oninput=()=>statusText('');
+document.querySelector('#alignDoor').onclick=()=>{
+  const number=k=>form.elements.namedItem(k).valueAsNumber;
+  const w=form.elements.namedItem('secondW');
+  if(w.valueAsNumber===0)w.value=.9;
+  form.elements.namedItem('secondX').value=centeredX(number('frontX'),number('frontW'),w.valueAsNumber);
+  statusText('');
+};
 form.onsubmit=e=>{
   e.preventDefault();
   const next=Object.fromEntries(Object.keys(defaults).map(k=>[k,form.elements.namedItem(k).valueAsNumber]));
@@ -273,12 +329,29 @@ function strip(x,z,w,d,base,h,colors){
   for(let i=0;i<n;i++)block(x+(along?span*i/n:0),z+(along?0:span*i/n),
     along?span/n:w,along?d:span/n,base,h,colors.map((v,j)=>j===3?null:v));
 }
+function glazing(){
+  const {frontWidth:f,height:h,frontX,frontW,frontH}=sizes;
+  const dark=frame, glass='rgba(138,167,160,.23)';
+  const end=frontX+frontW;
+  const cuts=[0,frontX/2,frontX,frontX+frontW*.62,end,(f+end)/2,f];
+  for(let i=0;i<cuts.length-1;i++){
+    const x=cuts[i],wd=cuts[i+1]-x,door=i===2||i===3;
+    if(wd<.0001)continue;
+    face([[x,.04,0],[x+wd,.04,0],[x+wd,h,0],[x,h,0]],glass,'#84948c');
+    if(!door)block(x,0,wd,.033,.60,.035,dark);
+    block(x,0,wd,.035,door?frontH-.035:h*.68,.035,dark);
+    block(x,0,wd,.04,0,.04,dark);
+    if(door)block((i===2?x+wd-.08:x+.055),.04,.022,.05,frontH*.42,frontH*.18,dark);
+  }
+  for(const x of cuts)block(x-.016,0,.032,.048,0,h,dark);
+  strip(0,0,f,.045,h-.035,.035,dark);
+ }
 function architecture(){
   const {width:w,length:l,frontWidth:f,reception:r,height:h}=sizes;
   const back=r+l,farLeft=Math.sin(angle)>0,farBack=Math.cos(angle)>0;
   const low=.16, wall=.085, leftH=farLeft?h:low,rightH=farLeft?low:h;
-  const {gateX:gate,gateW:gw,rearX,rearW,frontX,frontW}=sizes;
-  const rearH=farBack?h:low,doorH=Math.min(2.02,h-.22);
+  const {rearX,rearW,rearH:doorH}=sizes;
+  const rearH=farBack?h:low;
   for(const [z,width,len] of [[0,f,r],[r,w,l]]){
     strip(-wall,z,wall,len,0,leftH,plaster);strip(width,z,wall,len,0,rightH,plaster);
   }
@@ -289,27 +362,11 @@ function architecture(){
     face([[rearX,.14,back+.05],[rearX+rearW,.14,back+.05],[rearX+rearW,doorH,back+.05],[rearX,doorH,back+.05]],'#333c36',null);
   }
   block(rearX,back-.07,rearW,.16,0,.14,metal);
-  const divider=Math.max(f,w);
-  strip(0,r-wall/2,gate,wall,0,low,plaster);
-  strip(gate+gw,r-wall/2,divider-gate-gw,wall,0,low,plaster);
-  // The shared wall is always sectioned to expose both rooms.
-  const dark=frame, glass='rgba(138,167,160,.23)';
-  const end=frontX+frontW;
-  const cuts=[0,frontX/2,frontX,frontX+frontW*.62,end,(f+end)/2,f];
-  for(let i=0;i<cuts.length-1;i++){
-    const x=cuts[i],wd=cuts[i+1]-x,door=i===2||i===3;
-    if(wd<.0001)continue;
-    face([[x,.04,0],[x+wd,.04,0],[x+wd,h,0],[x,h,0]],glass,'#84948c');
-    if(!door)block(x,0,wd,.033,.60,.035,dark);
-    block(x,0,wd,.035,door?doorH:h*.68,.035,dark);
-    block(x,0,wd,.04,0,.04,dark);
-    if(door)block(x+wd-.08,.04,.022,.05,.86,.37,dark);
-  }
-  for(const x of cuts)block(x-.016,0,.032,.048,0,h,dark);
-  strip(0,0,f,.045,h-.035,.035,dark);
+  if(!farBack)glazing();
   if(farBack){
-    strip(w*.48,back-.17,w*.52,.18,h-.32,.32,plaster);
-    for(let i=0;i<3;i++)block(w*(.53+i*.17),back-.18,.11,.015,h-.23,.11,metal);
+    const beam=Math.min(.32,h-doorH);
+    strip(w*.48,back-.17,w*.52,.18,h-beam,beam,plaster);
+    if(beam>.23)for(let i=0;i<3;i++)block(w*(.53+i*.17),back-.18,.11,.015,h-.23,.11,metal);
   }
   if(!farLeft)strip(w-.17,r,.17,l,h-.28,.28,plaster);
   for(const item of faces.sort((a,b)=>a.sort-b.sort))polygon(item.p,item.color,item.edge,.55);
@@ -324,6 +381,49 @@ function architecture(){
   faces.sort((a,b)=>a.sort-b.sort);
   for(const f of faces)polygon(f.p,f.color,f.edge,.55);
 }
+let fullDivider=true;
+const dividerView=document.querySelector('#dividerView');
+dividerView.onclick=()=>{
+  fullDivider=!fullDivider;
+  dividerView.setAttribute('aria-pressed',String(fullDivider));
+  dividerView.textContent=fullDivider?'Снизить перегородку':'Показать перегородку';
+  redraw();
+};
+function partition(){
+  const {width,reception:r,height}=sizes;
+  const h=fullDivider?height:.15,d=.085,z=r-d/2;
+  const finish=['#ebece5','#bac5bc','#fcfcf7','#a5b1a6'];
+  const trim=['#697f75','#485f54','#91a89c','#40594e'];
+  const spans=[];
+  let start=0;
+  for(const door of dividerDoors(sizes)){
+    spans.push([start,door.x-start,0],[door.x,door.w,door.h]);
+    start=door.x+door.w;
+  }
+  spans.push([start,width-start,0]);
+  faces=[];
+  for(const [x,w,y] of spans){
+    if(w<=0||y>=h)continue;
+    block(x,z,w,d,y,h-y,finish);
+    if(y===0)block(x,z-.006,w,d+.012,0,.075,metal);
+  }
+  const paint=()=>{
+    for(const f of faces.sort((a,b)=>a.sort-b.sort)){
+      const points=f.p.map(project);
+      path(points,f.color,f.edge,.7);
+      hitFaces.push({points,id:null});
+    }
+    faces=[];
+  };
+  paint();
+  if(fullDivider){
+    for(const {x,w,h:top} of dividerDoors(sizes)){
+      for(const u of [x-.038,x+w])block(u,z-.012,.038,d+.024,0,top,trim);
+      block(x-.038,z-.012,w+.076,d+.024,top,Math.min(.045,h-top),trim);
+    }
+    paint();
+  }
+}
 function radiator(){
   const {width,rearX,rearW}=sizes;
   const right=width-rearX-rearW;
@@ -335,8 +435,15 @@ function plan(){
   const {width:w,length:l,frontWidth:f,reception:r}=sizes,b=r+l;
   const wall=(x,z,X,Z)=>line3([x,0,z],[X,0,Z],'#3f4a42',3);
   for(const [z,width,end] of [[0,f,r],[r,w,b]]){wall(0,z,0,end);wall(width,z,width,end);}
-  const {gateX,gateW,rearX,rearW,frontX,frontW}=sizes;
-  wall(0,r,gateX,r);wall(gateX+gateW,r,w,r);
+  const {rearX,rearW,frontX,frontW}=sizes;
+  let start=0;
+  for(const door of dividerDoors(sizes)){
+    wall(start,r,door.x,r);
+    start=door.x+door.w;
+    for(const x of [door.x,start])wall(x,r-.055,x,r+.055);
+    line3([door.x,0,r],[start,0,r],'#8ea89e',.8);
+  }
+  wall(start,r,w,r);
   wall(0,b,rearX,b);wall(rearX+rearW,b,w,b);
   line3([0,0,0],[frontX,0,0],'#536960',4);line3([frontX+frontW,0,0],[f,0,0],'#536960',4);
   line3([frontX,0,0],[frontX+frontW,0,0],'#91a69c',1);
@@ -349,7 +456,7 @@ function plan(){
 // X is measured from the left wall, Z from reception toward the rear opening.
 let equipment=original.slice(),placements=structuredClone(initialPositions),selectedId=null;
 const rotateButton=document.querySelector('#rotateMachine');
-let hitFaces=[],hitLabels=[],machineButtons=[];
+let hitFaces=[],machineButtons=[];
 function dimensions(m){
   return [m.length,m.depth,m.height].map(v=>fmt(v*100)).join(' × ');
 }
@@ -372,7 +479,8 @@ function machines(){
   return equipment.map(item=>{
     const p=placements[item.id],m=footprint(item,p.turns);
     const x=Math.max(0,Math.min(sizes.width-m.w,p.x));
-    return {...m,x,z:sizes.reception+Math.max(0,sizes.length-m.d)*p.position};
+    const zone=p.zone??'workshop',{start,length}=bounds(sizes,zone);
+    return {...m,x,zone,z:start+Math.max(0,length-m.d)*p.position};
   });
 }
 const graphite=['#394743','#293731','#52635c','#314039'];
@@ -441,6 +549,51 @@ function machineMesh(m){
   }else if(m.name==='rack'){
     for(const u of [0,L-.04])for(const v of [0,D-.04])part(u,v,.04,.04,0,H,graphite);
     for(let i=0;i<5;i++)part(0,0,L,D,.06+i*(H-.10)/4,.04,timber);
+  }else if(m.name==='desk'){
+    // Desk with a pedestal, modesty panel, keyboard and mouse mat.
+    const oak=['#b08054','#98704c','#e4bf91','#936c46'];
+    part(.03,.05,.045,D-.1,0,H-.05,graphite);
+    part(.075,D-.1,L-.15,.035,.34,.35,metal);
+    part(L-.44,.04,.4,D-.08,.03,H-.08,metal);
+    for(let i=0;i<3;i++){
+      part(L-.43,.026,.38,.015,.05+i*.215,.202,plaster);
+      part(L-.295,.015,.11,.012,.19+i*.215,.015,graphite);
+    }
+    part(0,0,L,D,H-.055,.04,oak);
+    part(.24,.105,.48,.165,H-.015,.015,graphite);
+    part(.755,.075,.155,.205,H-.015,.008,blue);
+    part(.805,.12,.055,.10,H-.007,.007,metal);
+    part(.295,.445,.38,.17,H-.015,.015,graphite);
+  }else if(m.name==='chair'){
+    const fabric=['#467170','#2f514e','#68918a','#274c49'];
+    const cx=L/2,cz=D/2;
+    function cushion(x,z,w,d,base,h,palette){
+      const ring=y=>Array.from({length:20},(_,i)=>{
+        const a=i*Math.PI/10,curve=t=>Math.sign(t)*Math.sqrt(Math.abs(t));
+        return xyz(x+w*.5*curve(Math.cos(a)),z+d*.5*curve(Math.sin(a)),y);
+      });
+      const lower=ring(base),upper=ring(base+h);
+      if(!topView)for(let i=0;i<20;i++){
+        const j=(i+1)%20;
+        face([lower[i],lower[j],upper[j],upper[i]],palette[i<10?1:0],null);
+      }
+      face(upper,palette[2],palette[3]);
+    }
+    for(let i=0;i<5;i++){
+      const a=2*Math.PI*i/5,dx=Math.cos(a),dz=Math.sin(a);
+      const spoke=(l,b)=>xyz(cx+l*dx-b*dz,cz+l*dz+b*dx,.095);
+      face([spoke(0,-.024),spoke(.28,-.016),spoke(.28,.016),spoke(0,.024)],graphite[2],graphite[3]);
+      cushion(cx+.28*dx,cz+.28*dz,.075,.065,0,.085,graphite);
+    }
+    cushion(cx,cz,.085,.085,.085,.345,graphite);
+    cushion(cx,.29,.51,.48,.415,.085,fabric);
+    for(const u of [.025,L-.065]){
+      part(u,.32,.04,.05,.39,.27,graphite);
+      cushion(u+.02,.30,.085,.26,.66,.04,graphite);
+    }
+    part(cx-.055,.54,.11,.045,.40,.56,graphite);
+    cushion(cx,.565,.49,.105,.52,.47,fabric);
+    cushion(cx,.59,.32,.11,.995,H-.995,graphite);
   }else if(m.name==='custom'){
     part(0,0,L,D,0,H,sage);
   }else{
@@ -453,16 +606,33 @@ function drawMachines(){
     items.slice(i+1).some(b=>intersects(a,b)));
   const note=document.querySelector('#fitNote');
   note.hidden=!overlap;
-  note.textContent=overlap?'Проверь размеры и положение оборудования. Есть пересечение или выход за габариты цеха.':'';
+  note.textContent=overlap?'Проверь размеры и положение оборудования. Есть пересечение или выход за границы зоны.':'';
+  faces=[];hitFaces=[];
+  const frontNear=Math.cos(angle)>0;
+  const near=m=>(m.zone==='reception')===frontNear;
+  if(topView)paintMachines(items);
+  else{
+    paintMachines(items.filter(m=>!near(m)));
+    partition();
+    paintMachines(items.filter(near));
+    if(frontNear){
+      faces=[];glazing();ctx.save();ctx.globalAlpha=.65;
+      for(const f of faces.sort((a,b)=>a.sort-b.sort))polygon(f.p,f.color,f.edge,.55);
+      ctx.restore();
+    }
+  }
+}
+function paintMachines(items){
   faces=[];
   for(const item of items){const start=faces.length;machineMesh(item);for(let i=start;i<faces.length;i++)faces[i].id=item.id;}
-  faces.sort((a,b)=>a.sort-b.sort);
-  hitFaces=faces.map(f=>({points:f.p.map(project),id:f.id}));
-  for(const f of faces)polygon(f.p,f.color, f.id===selectedId?'#ab631f':f.edge,f.id===selectedId?1.3:.65);
-  hitLabels=[];
+  for(const f of faces.sort((a,b)=>a.sort-b.sort)){
+    const points=f.p.map(project);
+    hitFaces.push({points,id:f.id});
+    path(points,f.color,f.id===selectedId?'#ab631f':f.edge,f.id===selectedId?1.3:.65);
+  }
   for(const m of items){
     const [x,y]=project([m.x+m.w/2,m.height+.06,m.z+m.d/2]);
-    hitLabels.push({x,y,id:m.id});
+    hitFaces.push({mark:{x,y},id:m.id});
     ctx.beginPath();ctx.arc(x,y,Math.max(10,String(m.id).length*4+2),0,2*Math.PI);ctx.fillStyle=m.id===selectedId?'#a34718':'#263b31';ctx.fill();
     ctx.strokeStyle='#f5f7f1';ctx.lineWidth=1.4;ctx.stroke();
     ctx.fillStyle='white';ctx.font='600 12px "Segoe UI",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(m.id),x,y);
@@ -486,13 +656,15 @@ function redraw(){
   floor(f,0,r,.6,'#f4f4ed','#b8c0b6');floor(w,r,r+l,.4,'#d2c9b5','#aca693');
   faces=[];
   if(topView)plan();else architecture();
-  drawMachines();refreshSelection();tag('Ресепшн',[f*.53,.04,r*.53]);
+  if(topView)tag('Ресепшн',[f*.53,.04,r*.53]);
+  drawMachines();refreshSelection();
 }
 function mode(isTop){
   topView=isTop;zoom=1;document.querySelector('#three').setAttribute('aria-pressed',String(!isTop));
   document.querySelector('#two').setAttribute('aria-pressed',String(isTop));
   document.querySelector('#viewLabel').textContent=isTop?'План сверху':'3D · стены в разрезе';
   document.querySelector('#hint').textContent=isTop?'Перетащи предмет из списка или передвинь его на плане.':'Перетаскивай для обзора. Нажми на станок, чтобы узнать его габариты.';
+  dividerView.hidden=isTop;
   document.querySelector('#addMachine').hidden=!isTop;
   for(const button of machineButtons) button.classList.toggle('drag',isTop);
   canvas.style.cursor=isTop?'default':'grab';redraw();
@@ -518,7 +690,7 @@ function refreshSelection(){
   document.querySelector('#itemName').textContent=m.label;
   document.querySelector('#itemActions').hidden=!topView;
   document.querySelector('#itemSize').textContent=dimensions(m);
-  document.querySelector('#rotationStatus').textContent=placed?'Поворот '+(90*m.turns)+'°':'В списке оборудования';
+  document.querySelector('#rotationStatus').textContent=placed?(m.zone==='reception'?'Ресепшн':'Цех')+' · Поворот '+(90*m.turns)+'°':'В списке оборудования';
   const toggle=document.querySelector('#togglePlaced');toggle.hidden=!topView;
   toggle.textContent=placed?'Убрать с плана':'Поставить на план';
   if(topView && placed){
@@ -535,9 +707,19 @@ function selectMachine(id){
 }
 function savePlacements(){persistProject();}
 function place(m,x,z){
-  placements[m.id]={turns:m.turns,x:Math.max(0,Math.min(sizes.width-m.w,x)),
-    position:Math.max(0,Math.min(1,(z-sizes.reception)/Math.max(.001,sizes.length-m.d)))};
+  const {start,length}=bounds(sizes,m.zone);
+  placements[m.id]={...(m.zone==='reception'?{zone:'reception'}:{}),
+    turns:m.turns,x:Math.max(0,Math.min(sizes.width-m.w,x)),
+    position:Math.max(0,Math.min(1,(z-start)/Math.max(.00001,length-m.d)))};
 }
+function dragTo(m,x,z,cursorZ){
+  const zone=cursorZ<sizes.reception?'reception':'workshop';
+  const target={...m,zone};
+  if(!fits(target,sizes))return false;
+  place(target,x,z);
+  return true;
+}
+const zoneField=document.querySelector('#zone');
 const dialog=document.querySelector('#machineDialog');
 const machineForm=document.querySelector('#machineForm');
 const errorText=document.querySelector('#machineError');
@@ -579,6 +761,8 @@ function thumbnail(name){
 }
 function populate(name,values){
   chosen=name;errorText.textContent='';
+  zoneField.value=values.id?(placements[values.id].zone??'workshop'):
+    (name==='desk'||name==='chair'?'reception':'workshop');
   field('label').value=values.label;
   for(const key of ['length','depth','height'])field(key).value=Number((values[key]*100).toFixed(2));
   for(const b of document.querySelectorAll('#palette button'))b.setAttribute('aria-pressed',String(b.dataset.type===name));
@@ -612,9 +796,9 @@ document.querySelector('#editMachine').onclick=()=>beginEditor('edit');
 document.querySelector('#copyMachine').onclick=()=>beginEditor('copy');
 document.querySelector('#cancelMachine').onclick=document.querySelector('#closeDialog').onclick=()=>dialog.close();
 machineForm.oninput=()=>errorText.textContent='';
-function findPlace(item,turns){
+function findPlace(item,turns,zone=item.zone){
   const others=machines().filter(m=>m.id!==item.id&&placements[m.id].placed!==false);
-  return freeSpot(item,sizes,others,turns);
+  return freeSpot({...item,zone},sizes,others,turns);
 }
 machineForm.onsubmit=e=>{
   e.preventDefault();
@@ -624,23 +808,27 @@ machineForm.onsubmit=e=>{
   const id=editing?.id??(Math.max(0,...equipment.map(m=>m.id))+1);
   const item={id,name:chosen,label};
   for(const k of ['length','depth','height'])item[k]=Number((field(k).valueAsNumber/100).toFixed(4));
-  const m=footprint(item,initialTurns);
-  if(!fits(m,sizes)&&!fits(footprint(item,(initialTurns+1)%4),sizes)){
-    errorText.textContent='Предмет не помещается в цех. Проверь длину, глубину и высоту в сантиметрах.';return;
+  const zone=zoneField.value;
+  const m=footprint({...item,zone},initialTurns);
+  if(!fits(m,sizes)&&!fits(footprint(m,(initialTurns+1)%4),sizes)){
+    errorText.textContent='Предмет не помещается в выбранной зоне. Проверь габариты или выбери другую зону.';return;
   }
-  if(editing){
-    const old=machines().find(o=>o.id===id);
+  const old=editing&&machines().find(o=>o.id===id);
+  if(old&&old.zone===zone){
     if(!fits(m,sizes)){
       errorText.textContent='В текущем положении предмет не помещается. Сначала поверни его на плане.';return;
     }
     if(placements[id].placed!==false&&(m.w!==old.w||m.d!==old.d))
       place(m,old.x+(old.w-m.w)/2,old.z+(old.d-m.d)/2);
-    equipment=equipment.map(o=>o.id===id?item:o);
   }else{
-    const spot=findPlace(item,initialTurns);
-    if(!spot){errorText.textContent='Свободного места у стен и между предметами не нашлось. Освободи место или уменьши габариты.';return;}
-    equipment.push(item);place(spot,spot.x,spot.z);zoom=1;
+    const spot=findPlace(item,initialTurns,zone);
+    if(!spot){errorText.textContent='В этой зоне нет свободного места. Выбери другую зону или измени размеры.';return;}
+    const hidden=placements[id]?.placed===false;
+    place(spot,spot.x,spot.z);zoom=1;
+    if(hidden)placements[id].placed=false;
   }
+  if(editing)equipment=equipment.map(o=>o.id===id?item:o);
+  else equipment.push(item);
   dialog.close();renderList();selectMachine(id);persistProject();
 };
 document.querySelector('#removeMachine').onclick=()=>{
@@ -682,8 +870,8 @@ function bindMachine(button,item){
     const rect=canvas.getBoundingClientRect();
     if(topView&&drag.moved&&e.clientX>=rect.left&&e.clientX<=rect.right&&e.clientY>=rect.top&&e.clientY<=rect.bottom){
       const [x,z]=planPoint(e),m=machines().find(item=>item.id===id);
-      if(x>=0&&x<=sizes.width&&z>=sizes.reception&&z<=sizes.totalLength){
-        place(m,x-m.w/2,z-m.d/2);selectMachine(id);savePlacements();
+      if(x>=0&&x<=sizes.width&&z>=0&&z<=sizes.totalLength&&dragTo(m,x-m.w/2,z-m.d/2,z)){
+        selectMachine(id);savePlacements();
       }
     }
     drag=null;ghost.hidden=true;
@@ -695,14 +883,15 @@ rotateButton.onclick=()=>{
   const m=machines().find(item=>item.id===selectedId);
   if(!m)return;
   const newWidth=m.d,newDepth=m.w;
-  const freeZ=sizes.length-newDepth;
+  const {start,length}=bounds(sizes,m.zone);
+  const freeZ=length-newDepth;
   if(freeZ< -1e-8 || newWidth>sizes.width+1e-8){
     document.querySelector('#rotationStatus').textContent='Для поворота не хватает места между стенами.';
     return;
   }
   const x=Math.max(0,Math.min(sizes.width-newWidth,m.x+(m.w-newWidth)/2));
-  const offset=Math.max(0,Math.min(freeZ,m.z-sizes.reception+(m.d-newDepth)/2));
-  placements[m.id]={x,position:freeZ>0?offset/freeZ:0,turns:(m.turns+1)%4};
+  const offset=Math.max(0,Math.min(freeZ,m.z-start+(m.d-newDepth)/2));
+  placements[m.id]={...placements[m.id],x,position:freeZ>0?offset/freeZ:0,turns:(m.turns+1)%4};
   savePlacements();selectMachine(m.id);
 };
 function rotate(dx,dy){angle+=dx;tilt=Math.max(.24,Math.min(1.25,tilt+dy));redraw();}
@@ -715,9 +904,10 @@ function planPoint(e){
 }
 function pick3D(e){
   const box=canvas.getBoundingClientRect(),x=e.clientX-box.left,y=e.clientY-box.top;
-  for(const mark of [...hitLabels].reverse())if(Math.hypot(x-mark.x,y-mark.y)<=11)return mark.id;
   for(let k=hitFaces.length-1;k>=0;k--){
-    const {points,id}=hitFaces[k];let inside=false;
+    const {points,id,mark}=hitFaces[k];
+    if(mark){if(Math.hypot(x-mark.x,y-mark.y)<=11)return id;continue;}
+    let inside=false;
     for(let i=0,j=points.length-1;i<points.length;j=i++){
       const [a,b]=points[i],[c,d]=points[j];
       if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)inside=!inside;
@@ -739,7 +929,8 @@ canvas.onpointerdown=e=>{
 canvas.onpointermove=e=>{
   if(!pointer||pointer.id!==e.pointerId)return;
   if(pointer.m){
-    const [x,z]=planPoint(e);place(pointer.m,x-pointer.dx,z-pointer.dz);pointer.changed=true;redraw();
+    const [x,z]=planPoint(e);
+    if(dragTo(pointer.m,x-pointer.dx,z-pointer.dz,z)){pointer.changed=true;redraw();}
   }else{
     if(!pointer.orbit && Math.hypot(e.clientX-pointer.startX,e.clientY-pointer.startY)<4)return;
     pointer.orbit=true;rotate((e.clientX-pointer.x)*.009,(e.clientY-pointer.y)*.006);
@@ -765,6 +956,7 @@ function currentLayout() {
   for (const item of equipment) {
     const placed = placements[item.id] || {};
     positions[item.id] = {
+      ...(placed.zone==='reception'?{zone:'reception'}:{}),
       ...(placed.placed===false?{placed:false}:{}),
       x: Math.min(sizes.width,placed.x ?? item.x),
       position: placed.position ?? item.position,
