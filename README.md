@@ -6,9 +6,11 @@ Workshop Planner is a browser-based 2D and 3D layout tool for a print and signag
 
 The demo models an **11,600 × 6,500 mm** space with a **2,600 mm** ceiling. A partition separates reception from the workshop. Both views use the same room dimensions and equipment positions, so a change on the floor plan carries over to the 3D view.
 
+The initial 3D view shows 13 items, including two computer workstations, a cutting plotter and three shelving units. The online and offline editions open with the same camera angle and partition height.
+
 ## Try it in a minute
 
-1. In **Top view**, select the assembly table, drag it to a new position and rotate it by 90°.
+1. Switch to **Top view**, select the assembly table, drag it to a new position and rotate it by 90°.
 2. Switch to **3D view**. Drag to orbit the room and select a machine to inspect its dimensions. Toggle the partition to see how the two zones connect.
 3. With the machine selected in **3D view**, click **Edit equipment**. The planner switches to **Top view** and opens the selected machine’s settings. Change a dimension in millimeters and click **Apply**.
 4. Choose **Save JSON**. Open the [live demo](https://workshop-planner.webflow.io/) in a second tab, choose **Load JSON** and confirm with **Load plan** to restore your layout and camera angle.
@@ -33,7 +35,7 @@ The street entrance and the second partition opening both start 2,470 mm from th
 
 The **Equipment** list shows the items in your current project. **Add equipment** opens the full template catalog, even after you load a saved layout. Both **Add equipment** and **Edit equipment** automatically switch from **3D view** to **Top view**.
 
-- **Add a machine.** Choose **Add equipment** and pick a template such as **Cutting plotter**. Use **Custom item** for equipment outside the catalog. Check the zone, name and overall dimensions in millimeters, then choose **Add to plan**. Desks and office chairs default to reception.
+- **Add a machine.** Choose **Add equipment** and pick a template such as a second **Cutting plotter**. Use **Custom item** for equipment outside the catalog. Check the zone, name and overall dimensions in millimeters, then choose **Add to plan**. Desks and office chairs default to reception.
 - **Edit a machine.** Select it in the room or in the list, then choose **Edit equipment** to open its settings. If nothing is selected in 3D, **Edit equipment** opens the floor plan so you can choose an item.
 
 Drag items between zones or place them from the equipment list. **Duplicate** creates an independent copy. **Remove from plan** keeps the item in the list for later use. **Delete** removes it from the project.

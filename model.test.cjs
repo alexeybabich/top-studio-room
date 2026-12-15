@@ -164,6 +164,8 @@ test('reject malformed, incomplete and incompatible workshop files',()=>{
 test('export uses the active language without mutating template names or camera state',()=>{
   const i18n=require('./dist/i18n.js');
   const layout=structuredClone(require('./dist/layout.json'));
+  layout.equipment=layout.equipment.map(item=>i18n.translateItem(item,layout.language??'ru','ru'));
+  layout.language='ru';
   layout.equipment[5].label+=' · копия';
   layout.placements[6].placed=false;
   const input=model.parseProject(JSON.stringify(layout));
