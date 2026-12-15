@@ -1,0 +1,55 @@
+---
+export const prerender = true;
+import template from '../../dist/index.html?raw';
+import i18n from '../../dist/i18n.js?raw';
+import model from '../../dist/model.js?raw';
+import room from '../../dist/room.js?raw';
+import layout from '../../dist/layout.json';
+
+const [head, body] = template.split('</head><body>');
+const markup = body.split('<script src="i18n.js">')[0];
+const data = JSON.stringify(layout).replaceAll('<', '\\u003c');
+const build = __WORKSHOP_BUILD__;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <Fragment set:html={head.split('<head>')[1]} />
+    <meta name="robots" content="noindex" />
+  </head>
+  <body>
+    <Fragment set:html={markup} />
+    <a id="update" hidden href="./" target="_blank" rel="noopener" data-i18n="update"></a>
+    <script is:inline type="application/json" id="bundledLayout" set:html={data}></script>
+    <script is:inline set:html={i18n}></script>
+    <script is:inline set:html={model}></script>
+    <script is:inline set:html={room}></script>
+    <script is:inline define:vars={{build}}>
+      const link = document.getElementById('update');
+      let lastCheck = Date.now();
+      let edited = false;
+      for (const event of ['input', 'change', 'pointerdown', 'keydown', 'wheel']) {
+        document.addEventListener(event, () => { edited = true; }, { once: true, capture: true });
+      }
+      async function checkBuild() {
+        if (document.hidden || !link.hidden || Date.now() - lastCheck < 15000) return;
+        lastCheck = Date.now();
+        try {
+          const res = await fetch('./version.json', {cache: 'no-store'});
+          if (!res.ok) return;
+          const next = (await res.json()).build;
+          if (!next || next === build || document.hidden) return;
+          if (!edited) location.reload();
+          else link.hidden = false;
+        } catch { /* A lost connection should never interrupt editing. */ }
+      }
+      setInterval(checkBuild, 60000);
+      document.addEventListener('visibilitychange', checkBuild);
+    </script>
+    <style is:global>
+      #update { position:fixed; bottom:16px; left:50%; transform:translateX(-50%);
+        background:#21362b; color:#fff; padding:12px 18px; border-radius:10px;
+        width:max-content; max-width:90vw; text-align:center; z-index:10; }
+    </style>
+  </body>
+</html>
