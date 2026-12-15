@@ -1,4 +1,7 @@
 {
+  "format": "top-studio-room",
+  "version": 1,
+  "unit": "mm",
   "room": {
     "totalLength": 11600,
     "width": 6500,
@@ -17,6 +20,112 @@
     "secondH": 2020,
     "secondX": 2470
   },
+  "equipment": [
+    {
+      "id": 1,
+      "name": "laser",
+      "label": "CO₂ laser",
+      "length": 2050,
+      "depth": 1500,
+      "height": 1100
+    },
+    {
+      "id": 2,
+      "name": "printer",
+      "label": "Roll printer",
+      "length": 2150,
+      "depth": 800,
+      "height": 1250
+    },
+    {
+      "id": 3,
+      "name": "laminator",
+      "label": "Manual laminator",
+      "length": 1650,
+      "depth": 650,
+      "height": 1150
+    },
+    {
+      "id": 4,
+      "name": "table",
+      "label": "Assembly table",
+      "length": 2500,
+      "depth": 1300,
+      "height": 900
+    },
+    {
+      "id": 5,
+      "name": "uvPrinter",
+      "label": "UV printer",
+      "length": 1300,
+      "depth": 1050,
+      "height": 1397
+    },
+    {
+      "id": 6,
+      "name": "desk",
+      "label": "Computer desk",
+      "length": 1400,
+      "depth": 700,
+      "height": 750
+    },
+    {
+      "id": 7,
+      "name": "chair",
+      "label": "Office chair",
+      "length": 650,
+      "depth": 650,
+      "height": 1150
+    },
+    {
+      "id": 8,
+      "name": "desk",
+      "label": "Computer desk · copy",
+      "length": 1400,
+      "depth": 700,
+      "height": 750
+    },
+    {
+      "id": 9,
+      "name": "chair",
+      "label": "Office chair · copy",
+      "length": 650,
+      "depth": 650,
+      "height": 1150
+    },
+    {
+      "id": 10,
+      "name": "rack",
+      "label": "Shelving unit",
+      "length": 1200,
+      "depth": 500,
+      "height": 2000
+    },
+    {
+      "id": 11,
+      "name": "plotter",
+      "label": "Cutting plotter",
+      "length": 1750,
+      "depth": 650,
+      "height": 1150
+    },
+    {
+      "id": 12,
+      "name": "rack",
+      "label": "Shelving unit · copy",
+      "length": 1200,
+      "depth": 500,
+      "height": 2000
+    },
+    {
+      "id": 13,
+      "name": "rack",
+      "label": "Shelving unit · copy · copy",
+      "length": 1200,
+      "depth": 500,
+      "height": 2000
+    }
+  ],
   "placements": {
     "1": {
       "x": 188,
@@ -24,18 +133,18 @@
       "turns": 0
     },
     "2": {
-      "x": 3906,
-      "position": 0.09620604577296787,
+      "x": 4019,
+      "position": 0.05238095238095238,
       "turns": 1
     },
     "3": {
-      "x": 4032,
-      "position": 0.25965216048521206,
+      "x": 4202,
+      "position": 0.34912280701754383,
       "turns": 1
     },
     "4": {
-      "x": 4078,
-      "position": 0.5960772975167505,
+      "x": 4276,
+      "position": 0.6173134328358209,
       "turns": 2
     },
     "5": {
@@ -44,75 +153,52 @@
       "turns": 0
     },
     "6": {
-      "x": 4750,
-      "position": 0.3,
-      "turns": 2,
-      "zone": "reception"
+      "x": 251,
+      "position": 0.10384615384615385,
+      "turns": 3
     },
     "7": {
-      "x": 5245,
-      "position": 0.79,
-      "turns": 2,
-      "zone": "reception"
+      "x": 1161,
+      "position": 0.1271345029239766,
+      "turns": 1
+    },
+    "8": {
+      "x": 239,
+      "position": 0.28512820512820514,
+      "turns": 3
+    },
+    "9": {
+      "x": 1115,
+      "position": 0.28,
+      "turns": 1
+    },
+    "10": {
+      "x": 4902,
+      "position": 0.9683908045977011,
+      "turns": 2
+    },
+    "11": {
+      "x": 4160,
+      "position": 0.20690058479532164,
+      "turns": 0
+    },
+    "12": {
+      "x": 253,
+      "position": 0.504375,
+      "turns": 1
+    },
+    "13": {
+      "x": 253,
+      "position": 0.6885,
+      "turns": 1
     }
   },
-  "equipment": [
-    {
-      "id": 1,
-      "name": "laser",
-      "label": "CO₂-лазер",
-      "length": 2050,
-      "depth": 1500,
-      "height": 1100
-    },
-    {
-      "id": 2,
-      "name": "printer",
-      "label": "Рулонный принтер",
-      "length": 2150,
-      "depth": 800,
-      "height": 1250
-    },
-    {
-      "id": 3,
-      "name": "laminator",
-      "label": "Ручной ламинатор",
-      "length": 1650,
-      "depth": 650,
-      "height": 1150
-    },
-    {
-      "id": 4,
-      "name": "table",
-      "label": "Монтажный стол",
-      "length": 2500,
-      "depth": 1300,
-      "height": 900
-    },
-    {
-      "id": 5,
-      "name": "uvPrinter",
-      "label": "УФ-принтер",
-      "length": 1300,
-      "depth": 1050,
-      "height": 1397
-    },
-    {
-      "id": 6,
-      "name": "desk",
-      "label": "Компьютерный стол",
-      "length": 1400,
-      "depth": 700,
-      "height": 750
-    },
-    {
-      "id": 7,
-      "name": "chair",
-      "label": "Компьютерное кресло",
-      "length": 650,
-      "depth": 650,
-      "height": 1150
-    }
-  ],
-  "unit": "mm"
+  "view": {
+    "topView": false,
+    "angle": 1.2243992309570355,
+    "tilt": 0.7151999816894532,
+    "zoom": 1,
+    "fullDivider": false
+  },
+  "language": "en"
 }

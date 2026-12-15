@@ -861,7 +861,11 @@ function applyLayout(input) {
   equipment=(layout.equipment??original).map(item=>translateItem(item,layout.language??'ru','ru'));
   placements=structuredClone(layout.placements);
   selectedId=null;renderList();fillSettings();
-  redraw();
+  const view=layout.view;
+  if(!view){redraw();return;}
+  angle=view.angle;tilt=view.tilt;fullDivider=view.fullDivider;
+  dividerView.setAttribute('aria-pressed',String(fullDivider));
+  mode(view.topView,view.zoom);
 }
 function persistProject() {
   if (!serverRevision) return;
@@ -983,10 +987,6 @@ acceptLoad.onclick=async()=>{
   statusText('');
   itemError.textContent='';
   applyLayout(project);
-  const view=project.view;
-  angle=view.angle;tilt=view.tilt;fullDivider=view.fullDivider;
-  dividerView.setAttribute('aria-pressed',String(fullDivider));
-  mode(view.topView,view.zoom);
   sideTab(false);
   document.querySelector('#inventory').scrollTop=0;
   dismissFile();
