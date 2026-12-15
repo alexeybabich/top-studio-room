@@ -165,15 +165,17 @@ const StudioModel = (() => {
     // Import only fields used by the planner, never foreign widget state or markup.
     const config=roomConfig(layout.room);
     const room=Object.fromEntries(roomKeys.map(k=>[k,config[k]]));
-    const equipment=(layout.equipment??original).map(({id,name,label,length,depth,height})=>
-      ({id,name,label,length,depth,height}));
+    const equipment=(layout.equipment??original).map(({id,name,label,length,depth,height,customLabel})=>
+      ({id,name,label,length,depth,height,...(customLabel===true?{customLabel:true}:{})}));
     const placements={};
     for(const {id} of equipment){
       const {x,position,turns,zone,placed}=layout.placements[id];
       placements[id]={x,position,turns,...(zone==='reception'?{zone}:{}),...(placed===false?{placed}:{})};
     }
     const {topView,angle,tilt,zoom,fullDivider}=view;
-    return projectFile({room,equipment,placements},{topView,angle,tilt,zoom,fullDivider});
+    const project=projectFile({room,equipment,placements},{topView,angle,tilt,zoom,fullDivider});
+    if(['en','kk','ru'].includes(data.language))project.language=data.language;
+    return project;
   }
   return {projectFile,parseProject,normalizeLayout,templates,original,initialPositions,doors,centeredX,dividerDoors,bounds,roomConfig,roomError,valid,footprint,intersects,fits,freeSpot};
 })();

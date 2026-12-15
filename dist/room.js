@@ -5,21 +5,9 @@ const form = document.querySelector('#form');
 const bundled=JSON.parse(document.querySelector('#bundledLayout')?.textContent||'null');
 const localProject=!bundled&&location.hostname==='127.0.0.1';
 const {normalizeLayout,dividerDoors,bounds,centeredX,templates,original,initialPositions,roomConfig,roomError,valid,footprint,intersects,fits,freeSpot}=StudioModel;
-const {tr,switchTo}=StudioI18n;
+const {tr,switchTo,translateItem,templateDepth,templateLabel,exportProject}=StudioI18n;
 const language=document.querySelector('#language');
-// Keep the stored label stable across languages. Custom names are user data.
-const copySuffix=' · копия';
-function displayName(name,label){
-  const base=templates[name].label;
-  if(label===base)return tr(name);
-  if(label.startsWith(base+copySuffix)){
-    const tail=label.slice(base.length);
-    if(!tail.replaceAll(copySuffix,''))return tr(name)+tail.replaceAll(copySuffix,' · '+tr('suffix'));
-  }
-
-  return label;
-}
-function itemName(m){return displayName(m.name,m.label);}
+function itemName(m){return translateItem(m,'ru',language.value).label;}
 function localizePage(code){
   language.value=document.documentElement.lang=switchTo(code);
   document.title='TOP Studio · '+tr('title');
@@ -578,8 +566,8 @@ function populate(name,values){
   chosen=name;errorText.textContent='';
   zoneField.value=values.id?(placements[values.id].zone??'workshop'):
     (name==='desk'||name==='chair'?'reception':'workshop');
-  initialLabel=values.label;
-  field('label').value=displayName(name,initialLabel);
+  initialLabel={name,label:values.label,customLabel:values.customLabel};
+  field('label').value=itemName(initialLabel);
   for(const key of ['length','depth','height'])field(key).value=values[key];
   for(const b of document.querySelectorAll('#palette button'))b.setAttribute('aria-pressed',String(b.dataset.type===name));
 }
@@ -603,7 +591,13 @@ function beginEditor(action){
   document.querySelector('#machineHeading').textContent={add:tr('add'),edit:tr('editItem'),copy:tr('copy')}[action];
   document.querySelector('#submitMachine').textContent=editing?tr('apply'):tr('place');
   if(action==='add')populate('printer',templates.printer);
-  else populate(item.name,action==='copy'?{...item,label:item.label.slice(0,69)+(item.label===templates[item.name].label||item.label.startsWith(templates[item.name].label+copySuffix)?copySuffix:' · '+tr('suffix'))}:item);
+  else if(action==='copy'){
+    const count=templateDepth(item);
+    const suffix=' · '+tr('suffix');
+    populate(item.name,count===null
+      ? {...item,label:item.label.slice(0,80-suffix.length)+suffix,customLabel:true}
+      : {...item,label:templateLabel(item.name,count+1,'ru')});
+  }else populate(item.name,item);
   dialog.showModal();
   if(action!=='add'){field('label').focus();field('label').select();}
 }
@@ -622,7 +616,9 @@ machineForm.onsubmit=e=>{
   const label=field('label').value.trim();
   if(!label){errorText.textContent=tr('enterName');return;}
   const id=editing?.id??(Math.max(0,...equipment.map(m=>m.id))+1);
-  const item={id,name:chosen,label:label===displayName(chosen,initialLabel)?initialLabel:label};
+  const unchanged=label===itemName(initialLabel);
+  const item={id,name:chosen,label:unchanged?initialLabel.label:label};
+  if(!unchanged||initialLabel.customLabel)item.customLabel=true;
   for(const k of ['length','depth','height'])item[k]=field(k).valueAsNumber;
   if(![item.length,item.depth,item.height].every(n=>Number.isInteger(n)&&n>=10&&n<=100000)||item.height>8000){
     errorText.textContent=tr('itemRange');return;
@@ -806,7 +802,7 @@ let hasConflict = false;
 function applyLayout(input) {
   const layout=normalizeLayout(input);
   sizes = roomSizes(layout.room);
-  equipment=structuredClone(layout.equipment??original);
+  equipment=(layout.equipment??original).map(item=>translateItem(item,layout.language??'ru','ru'));
   placements=structuredClone(layout.placements);
   selectedId=null;renderList();fillSettings();
   redraw();
@@ -867,7 +863,7 @@ function fileDialog(key){
   cancelLoad.focus();
 }
 function currentProject(){
-  return StudioModel.projectFile(currentLayout(),{topView,angle,tilt,zoom,fullDivider});
+  return exportProject(StudioModel.projectFile(currentLayout(),{topView,angle,tilt,zoom,fullDivider}));
 }
 saveButton.onclick=()=>{
   // Avoid exporting the previous dimensions when the settings form has pending edits.

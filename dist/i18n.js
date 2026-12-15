@@ -126,6 +126,34 @@ const StudioI18n = (() => {
     language=languages.includes(code)?code:'en';
     return language;
   }
-  return {tr,switchTo};
+  // Older layouts use the Russian template strings as their internal labels.
+  // Match the entire generated name so user text that shares a prefix stays intact.
+  function templateDepth(item,source='ru'){
+    if(item.customLabel)return null;
+    const index=languages.indexOf(source);
+    if(index<0)return null;
+    const base=messages[item.name][index],suffix=' · '+messages.suffix[index];
+    if(!item.label.startsWith(base))return null;
+    const tail=item.label.slice(base.length);
+    const count=tail.length/suffix.length;
+    if(Number.isInteger(count)&&tail===suffix.repeat(count))return count;
+    const compact=tail.match(/^ · (.+) × ([1-9]\d*)$/);
+    return compact&&compact[1]===messages.suffix[index]&&Number.isSafeInteger(+compact[2])
+      ? +compact[2] : null;
+  }
+  function templateLabel(name,count,code=language){
+    const index=languages.indexOf(code);
+    const base=messages[name][index],suffix=' · '+messages.suffix[index];
+    return base.length+count*suffix.length<=80
+      ? base+suffix.repeat(count) : base+suffix+' × '+count;
+  }
+  function translateItem(item,source,target){
+    const count=templateDepth(item,source);
+    return count===null?{...item,customLabel:true}:{...item,label:templateLabel(item.name,count,target)};
+  }
+  function exportProject(project){
+    return {...project,language,equipment:project.equipment.map(item=>translateItem(item,'ru',language))};
+  }
+  return {tr,switchTo,translateItem,templateDepth,templateLabel,exportProject};
 })();
 if(typeof module!=='undefined')module.exports=StudioI18n;
