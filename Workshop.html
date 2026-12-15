@@ -835,7 +835,7 @@ function machineMesh(m){
     for(const u of [0,L-40])for(const v of [0,D-40])part(u,v,40,40,0,H,graphite);
     for(let i=0;i<5;i++)part(0,0,L,D,60+i*(H-100)/4,40,timber);
   }else if(m.name==='desk'){
-    // Desk with a pedestal, modesty panel, keyboard and mouse mat.
+    const deskStart=faces.length;
     const oak=['#b08054','#98704c','#e4bf91','#936c46'];
     part(30,50,45,D-100,0,H-50,graphite);
     part(75,D-100,L-150,35,340,350,metal);
@@ -845,10 +845,48 @@ function machineMesh(m){
       part(L-295,15,110,12,190+i*215,15,graphite);
     }
     part(0,0,L,D,H-55,40,oak);
+    // Keep the tabletop and its accessories in physical order even when
+    // the back of the desk is farther from the camera than its front edge.
+    const surface=faces.length-1;
     part(240,105,480,165,H-15,15,graphite);
     part(755,75,155,205,H-15,8,blue);
     part(805,120,55,100,H-7,7,metal);
-    part(295,445,380,170,H-15,15,graphite);
+    const shell=['#263342','#202b37','#536475','#16232f'];
+    const alloy=['#83949e','#657985','#b6c4c9','#435562'];
+    part(320,415,330,205,H-15,15,alloy);
+    const front=depth(...xyz(485,495,H))>depth(...xyz(485,543,H));
+    const neck=()=>part(445,543,80,46,H,295,alloy);
+    if(front||topView)neck();
+    const panel=faces.length;
+    part(170,495,630,48,H+110,370,shell);
+    for(let i=panel;i<faces.length;i++)faces[i].monitor=true;
+    if(!topView){
+      // All artwork lies on the visible side of the opaque shell. Local
+      // coordinates follow the keyboard through every 90-degree rotation.
+      const ink=(color,points)=>{
+        face(points.map(([u,y])=>xyz(u,front?495:543,H+y)),color,null);
+        faces.at(-1).detail=true;
+      };
+      if(front){
+        ink('#89cdda',[[187,138],[783,138],[783,463],[187,463]]);
+        ink('#fae0a2',Array.from({length:24},(_,i)=>[
+          626+46*Math.cos(i*Math.PI/12),370+46*Math.sin(i*Math.PI/12)]));
+        ink('#4189a1',[[187,138],[187,292],[292,355],[481,237],[712,352],[783,317],[783,138]]);
+        ink('#19536c',[[187,138],[187,233],[397,315],[632,207],[783,260],[783,138]]);
+        ink('#103649',[[187,138],[187,198],[340,224],[543,164],[783,230],[783,138]]);
+        ink('#a3e7cc',[[730,120],[752,120],[752,126],[730,126]]);
+      }else{
+        ink('#394958',[[183,129],[787,129],[787,467],[183,467]]);
+        for(const u of [212,618]){
+          for(const y of [400,417,434])ink('#1d2b36',[[u,y],[u+140,y],[u+140,y+7],[u,y+7]]);
+        }
+        part(392,543,186,20,H+220,147,shell);
+        neck();
+      }
+    }
+    // The painter sorts by face center. Equal keys keep these layers together.
+    const deskDepth=Math.max(...faces.slice(deskStart,surface+1).map(f=>f.sort));
+    for(let i=surface;i<faces.length;i++)faces[i].sort=deskDepth;
   }else if(m.name==='chair'){
     const fabric=['#467170','#2f514e','#68918a','#274c49'];
     const cx=L/2,cz=D/2;
@@ -909,16 +947,30 @@ function drawMachines(){
 }
 function paintMachines(items){
   faces=[];
+  const screens=new Map();
   for(const item of items){const start=faces.length;machineMesh(item);for(let i=start;i<faces.length;i++)faces[i].id=item.id;}
   for(const f of faces.sort((a,b)=>a.sort-b.sort)){
     const points=f.p.map(project);
     hitFaces.push({points,id:f.id});
-    path(points,f.color,f.id===selectedId?'#ab631f':f.edge,f.id===selectedId?1.3:.65);
+    if(f.monitor&&!topView){
+      const box=screens.get(f.id)??{left:Infinity,right:-Infinity,top:Infinity,bottom:-Infinity};
+      for(const [x,y] of points){
+        box.left=Math.min(box.left,x);box.right=Math.max(box.right,x);
+        box.top=Math.min(box.top,y);box.bottom=Math.max(box.bottom,y);
+      }
+      screens.set(f.id,box);
+    }
+    const highlight=f.id===selectedId&&!f.detail;
+    path(points,f.color,highlight?'#ab631f':f.edge,highlight?1.3:.65);
   }
   for(const m of items){
-    const [x,y]=project([m.x+m.w/2,m.height+60,m.z+m.d/2]);
+    let [x,y]=project([m.x+m.w/2,m.height+60,m.z+m.d/2]);
+    const screen=screens.get(m.id),radius=Math.max(10,String(m.id).length*4+2);
+    if(screen&&x+radius>=screen.left&&x-radius<=screen.right&&y+radius>=screen.top&&y-radius<=screen.bottom){
+      y=screen.bottom+radius+2;
+    }
     hitFaces.push({mark:{x,y},id:m.id});
-    ctx.beginPath();ctx.arc(x,y,Math.max(10,String(m.id).length*4+2),0,2*Math.PI);ctx.fillStyle=m.id===selectedId?'#a34718':'#263b31';ctx.fill();
+    ctx.beginPath();ctx.arc(x,y,radius,0,2*Math.PI);ctx.fillStyle=m.id===selectedId?'#a34718':'#263b31';ctx.fill();
     ctx.strokeStyle='#f5f7f1';ctx.lineWidth=1.4;ctx.stroke();
     ctx.fillStyle='white';ctx.font='600 12px "Segoe UI",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(m.id),x,y);
   }
