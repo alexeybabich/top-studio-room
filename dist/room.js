@@ -6,6 +6,30 @@ const initialDocument = document.documentElement.cloneNode(true);
 const bundled=JSON.parse(document.querySelector('#bundledLayout')?.textContent||'null');
 const localProject=!bundled&&location.hostname==='127.0.0.1';
 const {normalizeLayout,dividerDoors,bounds,centeredX,templates,original,initialPositions,roomConfig,roomError,valid,footprint,intersects,fits,freeSpot}=StudioModel;
+const {tr,switchTo}=StudioI18n;
+const language=document.querySelector('#language');
+// Keep the stored label stable across languages. Custom names are user data.
+const copySuffix=' · копия';
+function displayName(name,label){
+  const base=templates[name].label;
+  if(label===base)return tr(name);
+  if(label.startsWith(base+copySuffix)){
+    const tail=label.slice(base.length);
+    if(!tail.replaceAll(copySuffix,''))return tr(name)+tail.replaceAll(copySuffix,' · '+tr('suffix'));
+  }
+
+  return label;
+}
+function itemName(m){return displayName(m.name,m.label);}
+function localizePage(code){
+  language.value=document.documentElement.lang=switchTo(code);
+  document.title='TOP Studio · '+tr('title');
+  for(const el of document.querySelectorAll('[data-i18n]'))el.textContent=tr(el.dataset.i18n);
+  for(const attr of ['title','aria-label']){
+    for(const el of document.querySelectorAll('[data-'+attr+']'))el.setAttribute(attr,tr(el.getAttribute('data-'+attr)));
+  }
+}
+localizePage('en');
 const defaults=roomConfig();
 function roomSizes(values){
   const room=roomConfig(values);
@@ -32,18 +56,18 @@ document.querySelector('#alignDoor').onclick=()=>{
 form.onsubmit=e=>{
   e.preventDefault();
   const next=Object.fromEntries(Object.keys(defaults).map(k=>[k,readSetting(k)]));
-  const error=roomError(next);
+  const error=roomError(next,tr);
   if(error){statusText(error);return;}
   sizes=roomSizes(next);
   for(const m of machines())placements[m.id].x=m.x;
-  statusText('Размеры применены.');persistProject();redraw();
+  statusText(tr('applied'));persistProject();redraw();
 };
 function statusText(s){
   const el=document.querySelector('#status');
-  el.textContent=s;el.style.color=s==='Размеры применены.'?'var(--green)':'';
+  el.textContent=s;el.style.color=s===tr('applied')?'var(--green)':'';
   if(s)el.scrollIntoView({block:'nearest'});
 }
-const mm = n => n + ' мм';
+const mm = n => n + ' '+tr('unit');
 let angle=1.03, tilt=.58, zoom=1, topView=false, pointer=null;
 let scale, ox, oy, cw, ch, depth, midX, midZ;
 function raw(x,y,z) {
@@ -162,7 +186,7 @@ const dividerView=document.querySelector('#dividerView');
 dividerView.onclick=()=>{
   fullDivider=!fullDivider;
   dividerView.setAttribute('aria-pressed',String(fullDivider));
-  dividerView.textContent=fullDivider?'Снизить перегородку':'Показать перегородку';
+  dividerView.textContent=fullDivider?tr('lower'):tr('raise');
   redraw();
 };
 function partition(){
@@ -245,8 +269,8 @@ function renderList(){
     b.innerHTML='<b></b><span></span><i aria-hidden="true"></i>';
     b.querySelector('b').textContent=m.id;
     const small=document.createElement('small');
-    small.textContent=dimensions(m)+' мм';
-    b.querySelector('span').append(m.label,small);
+    small.textContent=dimensions(m)+' '+tr('unit');
+    b.querySelector('span').append(itemName(m),small);
     b.classList.toggle('drag',topView);
     bindMachine(b,m);
     return b;
@@ -384,7 +408,7 @@ function drawMachines(){
     items.slice(i+1).some(b=>intersects(a,b)));
   const note=document.querySelector('#fitNote');
   note.hidden=!overlap;
-  note.textContent=overlap?'Проверь размеры и положение оборудования. Есть пересечение или выход за границы зоны.':'';
+  note.textContent=overlap?tr('overlap'):'';
   faces=[];hitFaces=[];
   const frontNear=Math.cos(angle)>0;
   const near=m=>(m.zone==='reception')===frontNear;
@@ -434,14 +458,27 @@ function redraw(){
   floor(f,0,r,600,'#f4f4ed','#b8c0b6');floor(w,r,r+l,400,'#d2c9b5','#aca693');
   faces=[];
   if(topView)plan();else architecture();
-  if(topView)tag('Ресепшн',[f*.53,40,r*.53]);
+  if(topView)tag(tr('reception'),[f*.53,40,r*.53]);
   drawMachines();refreshSelection();
 }
+function updateViewText(){
+  dividerView.textContent=tr(fullDivider?'lower':'raise');
+  document.querySelector('#viewLabel').textContent=tr(topView?'plan':'cutaway');
+  document.querySelector('#hint').textContent=tr(topView?'planHint':'orbitHint');
+}
+language.onchange=()=>{
+  localizePage(language.value);
+  updateViewText();
+  statusText('');
+  itemError.textContent='';
+  document.querySelector('#palette').replaceChildren();
+  renderList();
+  redraw();
+};
 function mode(isTop){
   topView=isTop;zoom=1;document.querySelector('#three').setAttribute('aria-pressed',String(!isTop));
   document.querySelector('#two').setAttribute('aria-pressed',String(isTop));
-  document.querySelector('#viewLabel').textContent=isTop?'План сверху':'3D · стены в разрезе';
-  document.querySelector('#hint').textContent=isTop?'Перетащи предмет из списка или передвинь его на плане.':'Перетаскивай для обзора. Нажми на станок, чтобы узнать его габариты.';
+  updateViewText();
   dividerView.hidden=isTop;
   document.querySelector('#addMachine').hidden=!isTop;
   for(const button of machineButtons) button.classList.toggle('drag',isTop);
@@ -465,12 +502,12 @@ function refreshSelection(){
   const placed=m && placements[m.id]?.placed!==false;
   rotateButton.hidden=!(topView && placed);
   if(!m)return;
-  document.querySelector('#itemName').textContent=m.label;
+  document.querySelector('#itemName').textContent=itemName(m);
   document.querySelector('#itemActions').hidden=!topView;
   document.querySelector('#itemSize').textContent=dimensions(m);
-  document.querySelector('#rotationStatus').textContent=placed?(m.zone==='reception'?'Ресепшн':'Цех')+' · Поворот '+(90*m.turns)+'°':'В списке оборудования';
+  document.querySelector('#rotationStatus').textContent=placed?(m.zone==='reception'?tr('reception'):tr('workshop'))+' · '+tr('rotation')+' '+(90*m.turns)+'°':tr('listed');
   const toggle=document.querySelector('#togglePlaced');toggle.hidden=!topView;
-  toggle.textContent=placed?'Убрать с плана':'Поставить на план';
+  toggle.textContent=placed?tr('unplace'):tr('replace');
   if(topView && placed){
     const [x,y]=project([m.x+m.w/2,0,m.z+m.d]);
     rotateButton.style.left=Math.max(34,Math.min(cw-34,x))+'px';
@@ -503,7 +540,7 @@ const machineForm=document.querySelector('#machineForm');
 const errorText=document.querySelector('#machineError');
 const itemError=document.querySelector('#itemError');
 const field=name=>machineForm.elements.namedItem(name);
-let editing=null,chosen=null,initialTurns=0;
+let initialLabel,editing=null,chosen=null,initialTurns=0;
 
 // Render the same model as in the scene, in an independent thumbnail projection.
 function thumbnail(name){
@@ -541,7 +578,8 @@ function populate(name,values){
   chosen=name;errorText.textContent='';
   zoneField.value=values.id?(placements[values.id].zone??'workshop'):
     (name==='desk'||name==='chair'?'reception':'workshop');
-  field('label').value=values.label;
+  initialLabel=values.label;
+  field('label').value=displayName(name,initialLabel);
   for(const key of ['length','depth','height'])field(key).value=values[key];
   for(const b of document.querySelectorAll('#palette button'))b.setAttribute('aria-pressed',String(b.dataset.type===name));
 }
@@ -557,15 +595,15 @@ function beginEditor(action){
     for(const [key,t] of Object.entries(templates)){
       const b=document.createElement('button');
       b.type='button';b.dataset.type=key;
-      b.append(thumbnail(key),t.label);
+      b.append(thumbnail(key),tr(key));
       b.onclick=()=>populate(key,t);
       palette.append(b);
     }
   }
-  document.querySelector('#machineHeading').textContent={add:'Добавить оборудование',edit:'Изменить оборудование',copy:'Создать копию'}[action];
-  document.querySelector('#submitMachine').textContent=editing?'Применить':'Добавить на план';
+  document.querySelector('#machineHeading').textContent={add:tr('add'),edit:tr('editItem'),copy:tr('copy')}[action];
+  document.querySelector('#submitMachine').textContent=editing?tr('apply'):tr('place');
   if(action==='add')populate('printer',templates.printer);
-  else populate(item.name,action==='copy'?{...item,label:item.label.slice(0,71)+' · копия'}:item);
+  else populate(item.name,action==='copy'?{...item,label:item.label.slice(0,69)+(item.label===templates[item.name].label||item.label.startsWith(templates[item.name].label+copySuffix)?copySuffix:' · '+tr('suffix'))}:item);
   dialog.showModal();
   if(action!=='add'){field('label').focus();field('label').select();}
 }
@@ -582,25 +620,28 @@ machineForm.onsubmit=e=>{
   e.preventDefault();
   if(!topView)return;
   const label=field('label').value.trim();
-  if(!label){errorText.textContent='Введи название.';return;}
+  if(!label){errorText.textContent=tr('enterName');return;}
   const id=editing?.id??(Math.max(0,...equipment.map(m=>m.id))+1);
-  const item={id,name:chosen,label};
+  const item={id,name:chosen,label:label===displayName(chosen,initialLabel)?initialLabel:label};
   for(const k of ['length','depth','height'])item[k]=field(k).valueAsNumber;
+  if(![item.length,item.depth,item.height].every(n=>Number.isInteger(n)&&n>=10&&n<=100000)||item.height>8000){
+    errorText.textContent=tr('itemRange');return;
+  }
   const zone=zoneField.value;
   const m=footprint({...item,zone},initialTurns);
   if(!fits(m,sizes)&&!fits(footprint(m,(initialTurns+1)%4),sizes)){
-    errorText.textContent='Предмет не помещается в выбранной зоне. Проверь габариты или выбери другую зону.';return;
+    errorText.textContent=tr('noFit');return;
   }
   const old=editing&&machines().find(o=>o.id===id);
   if(old&&old.zone===zone){
     if(!fits(m,sizes)){
-      errorText.textContent='В текущем положении предмет не помещается. Сначала поверни его на плане.';return;
+      errorText.textContent=tr('turnFirst');return;
     }
     if(placements[id].placed!==false&&(m.w!==old.w||m.d!==old.d))
       place(m,old.x+(old.w-m.w)/2,old.z+(old.d-m.d)/2);
   }else{
     const spot=findPlace(item,initialTurns,zone);
-    if(!spot){errorText.textContent='В этой зоне нет свободного места. Выбери другую зону или измени размеры.';return;}
+    if(!spot){errorText.textContent=tr('full');return;}
     const hidden=placements[id]?.placed===false;
     place(spot,spot.x,spot.z);zoom=1;
     if(hidden)placements[id].placed=false;
@@ -609,9 +650,18 @@ machineForm.onsubmit=e=>{
   else equipment.push(item);
   dialog.close();renderList();selectMachine(id);persistProject();
 };
+const deleteDialog=document.querySelector('#deleteDialog');
+document.querySelector('#cancelDelete').onclick=()=>deleteDialog.close();
 document.querySelector('#removeMachine').onclick=()=>{
   const item=equipment.find(m=>m.id===selectedId);
-  if(!topView||!item||!confirm('Удалить «'+item.label+'» из проекта?'))return;
+  if(!topView||!item)return;
+  document.querySelector('#deletePrompt').textContent=tr('confirm',{name:itemName(item)});
+  deleteDialog.showModal();
+};
+document.querySelector('#confirmDelete').onclick=()=>{
+  deleteDialog.close();
+  const item=equipment.find(m=>m.id===selectedId);
+  if(!topView||!item)return;
   delete placements[item.id];equipment=equipment.filter(m=>m.id!==item.id);
   renderList();selectMachine(null);persistProject();
 };
@@ -621,7 +671,7 @@ document.querySelector('#togglePlaced').onclick=()=>{
   if(placements[m.id]?.placed===false){
     const occupied=machines().some(o=>o.id!==m.id&&placements[o.id].placed!==false&&intersects(m,o));
     const spot=fits(m,sizes)&&!occupied?m:findPlace(m,m.turns);
-    if(!spot){itemError.textContent='Не удалось найти свободное место.';return;}
+    if(!spot){itemError.textContent=tr('noSpace');return;}
     place(spot,spot.x,spot.z);
   }
   else placements[m.id]={...placements[m.id],placed:false};
@@ -640,7 +690,7 @@ function bindMachine(button,item){
     if(!drag||e.pointerId!==drag.id)return;
     if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>4)drag.moved=true;
     if(!drag.moved)return;
-    ghost.hidden=false;ghost.textContent=item.label;
+    ghost.hidden=false;ghost.textContent=itemName(item);
     ghost.style.left=e.clientX+'px';ghost.style.top=e.clientY+'px';
   };
   button.onpointerup=e=>{
@@ -664,7 +714,7 @@ rotateButton.onclick=()=>{
   const {start,length}=bounds(sizes,m.zone);
   const freeZ=length-newDepth;
   if(freeZ< -1e-8 || newWidth>sizes.width+1e-8){
-    document.querySelector('#rotationStatus').textContent='Для поворота не хватает места между стенами.';
+    document.querySelector('#rotationStatus').textContent=tr('noTurn');
     return;
   }
   const x=Math.max(0,Math.min(sizes.width-newWidth,Math.round(m.x+(m.w-newWidth)/2)));
@@ -745,6 +795,10 @@ function currentLayout() {
 }
 
 const planStatus = document.querySelector('#planStatus');
+function showStatus(key){
+  planStatus.dataset.i18n=key;
+  planStatus.textContent=tr(key);
+}
 const retrySave = document.querySelector('#retrySave');
 let serverRevision = null;
 let saveQueue = Promise.resolve();
@@ -760,7 +814,7 @@ function applyLayout(input) {
 function persistProject() {
   if (!serverRevision) return;
   const snapshot = JSON.stringify(currentLayout());
-  planStatus.textContent = 'Сохраняю расстановку…';
+  showStatus('saving');
   saveQueue = saveQueue.then(async () => {
     if (hasConflict) return;
     try {
@@ -768,40 +822,34 @@ function persistProject() {
         'Content-Type':'application/json','If-Match':serverRevision}, body:snapshot});
       if (response.status === 409) {
         hasConflict = true;
-        planStatus.textContent = 'План изменён в другой вкладке. Сохрани свою версию кнопкой «Сохранить HTML». Обнови страницу, чтобы открыть сохранённый проект.';
+        showStatus('conflict');
         retrySave.hidden = true;
         return;
       }
       if (!response.ok) throw Error();
       serverRevision = response.headers.get('ETag');
       const {state} = await response.json();
-      const messages = {
-        local:'Расстановка сохранена в Git на этом компьютере.',
-        disk:'Расстановка записана в файл. Создать коммит пока не удалось.',
-        pending:'Коммит сохранён на компьютере. Отправка в GitHub ожидает подключения.',
-        synced:'Расстановка сохранена в GitHub.'
-      };
-      planStatus.textContent = messages[state];
+      showStatus(state);
       retrySave.hidden = state !== 'pending' && state !== 'disk';
     } catch {
-      planStatus.textContent = 'Сервер недоступен. Сохрани изменения в HTML.';
+      showStatus('offline');
       retrySave.hidden = false;
     }
   });
 }
 retrySave.onclick = persistProject;
 async function openProject() {
-  if(valid(bundled)){applyLayout(bundled);planStatus.textContent='Автономный файл · изменения можно сохранить в HTML.';return;}
+  if(valid(bundled)){applyLayout(bundled);showStatus('standalone');return;}
   for(const path of (localProject?['/api/layout','./layout.json']:['./layout.json'])){
     try{
       const response=await fetch(path,{cache:'no-store'});
       if(!response.ok)continue;
       const layout=await response.json();if(!valid(layout))continue;
       if(path==='/api/layout')serverRevision=response.headers.get('ETag');
-      applyLayout(layout);planStatus.textContent=serverRevision?'Расстановка загружена из проекта.':'Изменения можно сохранить в HTML.';return;
+      applyLayout(layout);showStatus(serverRevision?'loaded':'portable');return;
     }catch{}
   }
-  planStatus.textContent='Сохранённая конфигурация недоступна. Показана исходная модель.';
+  showStatus('fallback');
 }
 async function exportHtml(){
   const button=document.querySelector('#exportHtml');button.disabled=true;
@@ -818,8 +866,8 @@ async function exportHtml(){
     const url=URL.createObjectURL(new Blob(['<!doctype html>\n',doc.outerHTML],{type:'text/html;charset=utf-8'}));
     const a=document.createElement('a');a.href=url;a.download='TOP-Studio-'+new Date().toISOString().replace(/[:.]/g,'-')+'.html';
     document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
-    planStatus.textContent='HTML подготовлен к скачиванию.';
-  }catch{planStatus.textContent='Не удалось подготовить HTML. Попробуй сохранить ещё раз.';}
+    showStatus('ready');
+  }catch{showStatus('failed');}
   finally{button.disabled=false;}
 }
 document.querySelector('#exportHtml').onclick=exportHtml;

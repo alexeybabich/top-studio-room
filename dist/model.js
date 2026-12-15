@@ -44,23 +44,22 @@ const StudioModel = (() => {
       .map(k=>({x:s[k+'X'],w:s[k+'W'],h:s[k+'H']})).sort((a,b)=>a.x-b.x);
   }
   const within=(v,a,b)=>Number.isFinite(v)&&v>=a&&v<=b;
-  function roomError(room){
+  function roomError(room,translate=key=>key){
     const {totalLength,width,height,reception}=room;
-    if(!Object.keys(roomConfig()).every(k=>Number.isInteger(room[k])))return 'Укажи размеры и отступы в целых миллиметрах.';
+    if(!Object.keys(roomConfig()).every(k=>Number.isInteger(room[k])))return translate('whole');
     if(!within(totalLength,4000,100000)||!within(width,3000,100000)||!within(height,2100,8000))
-      return 'Проверь длину, ширину и высоту помещения.';
-    if(!within(reception,1000,totalLength-2000))return 'Оставь для цеха не менее 2000 мм длины.';
+      return translate('roomRange');
+    if(!within(reception,1000,totalLength-2000))return translate('minShop');
     for(const key of doors){
       const x=room[key+'X'],w=room[key+'W'];
-      const title={gate:'Дверь в цех',front:'Вход',rear:'Задний проём',second:'Второй вход'}[key];
-      if(!within(room[key+'H'],300,height))return title+' — высота должна быть от 300 мм до высоты потолка.';
+      if(!within(room[key+'H'],300,height))return translate('doorHeight',{door:translate(key)});
       if(key==='second'&&w===0&&within(x,0,100000))continue;
-      if(!Number.isFinite(w)||w<300)return title+' — укажи ширину от 300 мм.';
+      if(!Number.isFinite(w)||w<300)return translate('doorWidth',{door:translate(key)});
       if(!within(x,0,width-w)){
-        return title+' выходит за стену. Сумма отступа и ширины должна быть не больше '+width+' мм.';
+        return translate('doorOutside',{door:translate(key),width});
       }
     }
-    if(room.secondW&&overlapDoors(room))return 'Два проёма в перегородке пересекаются. Измени ширину или отступ.';
+    if(room.secondW&&overlapDoors(room))return translate('doorOverlap');
     return '';
   }
   // Files without a unit marker predate the move to mm. Never scale a marked file twice.
