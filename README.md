@@ -1,48 +1,103 @@
-# TOP Studio — план мастерской
+# TOP Studio · Workshop Planner
 
-[Открыть в GitHub Codespaces](https://codespaces.new/alexeybabich/top-studio-room?quickstart=1) · [Скачать автономный 3D-план](https://github.com/alexeybabich/top-studio-room/raw/refs/heads/main/Workshop.html)
+[Open the live demo](https://workshop-planner.webflow.io/) · [Download the offline planner](https://github.com/alexeybabich/top-studio-room/raw/refs/heads/main/Workshop.html) · [Open in GitHub Codespaces](https://codespaces.new/alexeybabich/top-studio-room?quickstart=1)
 
-Скачайте **Workshop.html** и откройте его двойным щелчком. Для работы с файлом не требуется подключение к интернету. В Codespaces откройте порт **8186 «План мастерской»**.
+Workshop Planner is a browser-based 2D and 3D layout tool for a print and signage studio. It helps the team decide where to place printers, worktables and desks before moving equipment into the building.
 
-## Язык интерфейса
+The demo models an **11,600 × 6,500 mm** space with a **2,600 mm** ceiling. A partition separates reception from the workshop. Both views use the same room dimensions and equipment positions, so a change on the floor plan carries over to the 3D view.
 
-План открывается на английском. В верхней панели выберите English, Қазақша или Русский. При смене языка сохраняются расстановка и текущий вид. Стандартные названия оборудования переводятся, введённые вручную имена сохраняются. Каждая автономная копия содержит все три языка.
+## Try it in a minute
 
-## Как изменить план
+1. In **Top view**, select the assembly table, drag it to a new position and rotate it by 90°.
+2. Switch to **3D view**. Drag to orbit the room and select a machine to inspect its dimensions. Toggle the partition to see how the two zones connect.
+3. Choose **Save JSON**. Open the [live demo](https://workshop-planner.webflow.io/) in a second tab, choose **Load JSON** and confirm with **Load plan** to restore your layout and camera angle.
 
-Все размеры и отступы задаются в миллиметрах с шагом 1 мм. Размер помещения — 11600 × 6500 мм, высота — 2600 мм. Вход с улицы и второй проём в перегородке по умолчанию имеют ширину 1885 мм и отступ слева 2470 мм.
+The interface starts in English. Switching to Kazakh or Russian preserves the layout, camera and custom equipment names.
 
-1. В «Настройках» укажите длину, ширину, высоту и глубину ресепшна в миллиметрах. Для проёмов укажите ширину, высоту и отступ слева, если смотреть от входа к цеху. Кнопка «Как у входа с улицы» копирует ширину и отступ наружной двери. «По центру» выравнивает середины проёмов, сохраняя выбранную ненулевую ширину второго прохода. Чтобы убрать второй проход, задайте ему нулевую ширину. Нажмите «Применить размеры».
-2. На плане сверху нажмите «Добавить оборудование», выберите зону и один из десяти шаблонов, введите название и габариты корпуса в миллиметрах. Размеры шаблонов примерные. Для модели, которой нет в списке, подойдёт «Свой предмет».
-3. Перемещайте оборудование мышью между ресепшном и цехом. Компьютерный стол и кресло по умолчанию добавляются в ресепшн. Кнопка у выбранного предмета поворачивает его на 90°. «Создать копию» добавляет отдельный экземпляр. «Убрать с плана» оставляет его в списке, «Удалить» исключает из проекта.
-4. В 3D можно временно снизить перегородку для обзора обеих зон. Вращайте сцену и выбирайте предметы для просмотра размеров. При автоматическом размещении учитываются корпуса и участки перед проёмами. Проверьте проходы и зоны обслуживания отдельно.
-5. «Сохранить JSON» скачивает файл с размерами, проёмами, оборудованием, расстановкой и параметрами вида. Перед сохранением планировщик применяет корректные значения из настроек. Если поле заполнено неверно, исправьте его и повторите сохранение.
-6. «Загрузить JSON» открывает выбор файла. Проверьте имя, размеры и количество предметов, затем нажмите «Загрузить план». Сначала сохраните нужные изменения текущего плана. При отмене или ошибке всё останется как было. Загруженный файл редактируется в браузере. Для сохранения новой версии снова нажмите «Сохранить JSON». Язык интерфейса не меняется.
+## Plan a room
 
-Файл проекта версии 1 содержит `format: "top-studio-room"`, `version: 1`, `unit: "mm"`, `room`, `equipment`, `placements` и `view`. Поддерживаются также прежние JSON из dist и layouts. Автономная страница остаётся приложением, с которым можно открыть любое количество таких файлов.
+### Room and openings
 
-## Расстановки
+In **Settings**, enter the room length, width, ceiling height and reception depth. All dimensions and offsets use whole millimeters, with a step of 1 mm.
 
-[Текущие координаты и повороты](dist/layout.json) · [Ранние расстановки](layouts/) · [История расстановок](https://github.com/alexeybabich/top-studio-room/commits/main/dist/layout.json)
+For each opening, measure the left gap from the left wall to the start of the opening as you face the workshop from the street entrance. Enter the width and height, then choose **Apply dimensions**.
 
-В текущем JSON единицы обозначены полем `"unit": "mm"`. Координата `x` задаёт отступ слева в миллиметрах. Значение `position` от 0 до 1 задаёт долю доступной глубины зоны, чтобы при изменении комнаты сохранялось относительное положение предмета. При загрузке ранних JSON без поля `unit` программа автоматически пересчитает размеры. Ранее скачанные автономные HTML остаются прежними.
+The street entrance and the second partition opening both start 2,470 mm from the left wall and are 1,885 mm wide in the demo.
 
-Текущая расстановка хранится в ветке main. Чтобы посмотреть прежнюю версию, выберите коммит в истории и откройте дерево файлов этого коммита. В версиях с файлом Workshop.html его можно скачать для автономного просмотра.
+- **Match entrance** copies the street entrance width and left gap to the second opening.
+- **Center** aligns the centerlines and keeps the second opening’s width if it is greater than zero.
+- Set the second opening’s width to **0 mm** to remove it.
 
-## Редактирование в рабочем проекте
+### Equipment
 
-Из корня проекта с Node.js 20+ и Git запустите `node server.mjs`. Откройте http://127.0.0.1:8186/.
+In **Top view**, choose **Add equipment**, select a zone and pick one of ten templates. Use **Custom item** for equipment outside the catalog. Enter a name and the overall length, depth and height. Desks and office chairs default to reception.
 
-Автосохранение относится только к исходному проекту. После импорта JSON оно отключается до перезагрузки страницы, чтобы частная расстановка не попала в репозиторий.
+Drag items between zones or place them from the equipment list. **Duplicate** creates an independent copy. **Remove from plan** keeps the item in the list for later use. **Delete** removes it from the project.
 
-При запуске сервер получает обновления main. После перемещения, поворота или изменения размеров он записывает dist/layout.json, обновляет Workshop.html, создаёт коммит и отправляет его в origin/main. Строка состояния показывает результат отправки. Для отправки у локального Git должен быть доступ на запись в репозиторий.
+Automatic placement checks equipment footprints and space in front of openings. Template dimensions are estimates. Verify actual dimensions, walking routes, door swings and service clearances on site before installation.
 
-После изменения исходного кода обновите автономный просмотр командой `node build-viewer.mjs` и сохраните файл вместе с исходниками.
+## Save and exchange layouts
 
-## Astro и Webflow Cloud
+The web and offline editions use the same project files. Imported files stay in the browser. You can keep several layout options as separate JSON files.
 
-Для облачной версии используйте Node.js 22.12+ и команды `npm ci`, `npm test`, `npm run build`, `npm run preview`. Для локальной разработки подходит `npm run dev`. Исходники планировщика находятся в `dist/`. Результат сборки Astro пишется отдельно в `.web-build/`.
+- **Save JSON** applies valid pending room settings before downloading. Correct any highlighted fields and save again if validation fails.
+- **Load JSON** shows the file name, room dimensions and item count before replacing the current layout. Save any changes you want to keep first. Canceling or choosing an invalid file leaves the current layout intact. Loading a project preserves the interface language.
 
-Для отдельного приложения Webflow Cloud подключите корень репозитория, ветку `main` и путь `/`. В сборку попадает только демонстрационный план `dist/layout.json`. Все посетители видят его, поэтому для личных планов используйте загрузку JSON в браузере. Страница работает без сервера сохранения и без доступа к GitHub.
+Version 1 files use `format: "top-studio-room"`, `version: 1` and `unit: "mm"`.
 
-Активная вкладка раз в минуту проверяет `version.json`. После новой сборки нетронутая страница перезагрузится. После взаимодействия с планом появится ссылка на новую версию в отдельной вкладке. Переносите правки через кнопки сохранения и загрузки JSON.
+| Field | What it stores |
+| --- | --- |
+| `room` | Room dimensions, reception depth and openings |
+| `equipment` | Item IDs, templates, names and dimensions |
+| `placements` | Zone, position, rotation and visibility for each item |
+| `view` | View mode, camera angle, tilt, zoom and partition display |
+
+In each placement, `x` is the offset from the left wall in millimeters. The unitless `position` value runs from 0 to 1 across the remaining depth of the zone after subtracting the item’s footprint. This keeps the item in the same relative position when the room changes size. Each `turns` step represents 90°.
+
+[Demo layout](dist/layout.json) · [Archived layouts](layouts/) · [Layout history](https://github.com/alexeybabich/top-studio-room/commits/main/dist/layout.json)
+
+The importer also accepts older layout files without a unit marker and converts their dimensions to millimeters. To inspect a past revision, open its commit in the layout history and browse the files at that revision. Download `Workshop.html` if that revision includes it.
+
+## How it works
+
+The planner uses JavaScript and the HTML Canvas API for both views. Astro serves the application on Webflow Cloud. The offline build embeds the same rendering code, translations and demo layout in a single HTML file.
+
+| Source | Responsibility |
+| --- | --- |
+| [dist/model.js](dist/model.js) | Geometry, placement checks, project validation and legacy file conversion |
+| [dist/room.js](dist/room.js) | Canvas rendering, interaction, camera controls and JSON import/export |
+| [dist/i18n.js](dist/i18n.js) | English, Kazakh and Russian interface text |
+| [src/pages/index.astro](src/pages/index.astro) | Web entry point and update detection |
+| [build-viewer.mjs](build-viewer.mjs) | Standalone HTML build |
+
+## Development
+
+Use Node.js 22.12 or later and npm. Run these commands from the repository root.
+
+```sh
+npm ci
+npm test
+npm run dev
+```
+
+To build and preview the web app locally, run `npm run build` followed by `npm run preview`. The shared source lives in `dist/`. Astro writes generated files to `.web-build/`. Keep `dist/` under version control.
+
+### Offline and Codespaces previews
+
+Download **Workshop.html** and open it in a browser. It works offline and includes all three languages. After changing shared source files, run `node build-viewer.mjs` and commit the regenerated HTML alongside the source. Previously downloaded copies remain unchanged.
+
+GitHub Codespaces starts a static preview on port **8186** labeled **Workshop Planner**. Open the forwarded port from the **Ports** tab.
+
+### Editing the shared demo
+
+**Use this mode only when you intend to update the shared layout.** With Git and Node.js installed, run `node server.mjs` and open [the local editor](http://127.0.0.1:8186/).
+
+On startup the server fetches `main` when an origin remote is configured. Changes to the original project update `dist/layout.json`, rebuild `Workshop.html` and create a Git commit. The server attempts to push to `origin/main` using local Git credentials. Check the status message to verify the push.
+
+Importing a JSON file disables Git autosave until the page reloads. Use **Save JSON** to keep private variations.
+
+### Webflow Cloud
+
+Webflow Cloud builds the repository root on each push to `main` and serves the standalone app at `/`. The public app starts with [the shared demo layout](dist/layout.json). Visitors can work locally without a GitHub account or a storage backend.
+
+An active tab checks `version.json` once a minute. After a deployment, an untouched tab reloads automatically. If you have interacted with the planner, a link opens the new version in a separate tab. Use **Save JSON** and **Load JSON** to carry your work over.
