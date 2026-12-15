@@ -5,6 +5,7 @@ import touch from '../../public/apple-touch-icon.png?inline';
 
 // Serve the preview assets through the app, including on hosts without a public directory.
 const assets = new Map([
+  ['workshop-planner-v2.png', [card, 'image/png']],
   ['workshop-planner-v1.png', [card, 'image/png']],
   ['favicon.ico', [icon, 'image/x-icon']],
   ['favicon.svg', [vector, 'image/svg+xml']],
