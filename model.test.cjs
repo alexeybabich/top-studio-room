@@ -160,3 +160,55 @@ test('reject malformed, incomplete and incompatible workshop files',()=>{
     assert.throws(()=>model.parseProject(JSON.stringify({...data,...patch})));
   }
 });
+
+test('export uses the active language without mutating template names or camera state',()=>{
+  const i18n=require('./dist/i18n.js');
+  const layout=structuredClone(require('./dist/layout.json'));
+  layout.equipment[5].label+=' · копия';
+  layout.placements[6].placed=false;
+  const input=model.parseProject(JSON.stringify(layout));
+  const before=structuredClone(input);
+  const labels={en:['Roll printer','Computer desk · copy'],kk:['Орамды принтер','Компьютер үстелі · көшірме'],ru:['Рулонный принтер','Компьютерный стол · копия']};
+  for(const [code,[printer,desk]] of Object.entries(labels)){
+    i18n.switchTo(code);
+    const file=i18n.exportProject(input);
+    assert.equal(file.language,code);
+    assert.equal(file.equipment[1].label,printer);
+    assert.equal(file.equipment[5].label,desk);
+    assert.deepEqual(input,before);
+    const imported=model.parseProject(JSON.stringify(file));
+    assert.deepEqual(imported,file);
+    for(const target of Object.keys(labels)){
+      i18n.switchTo(target);
+      const rows=imported.equipment.map(m=>i18n.translateItem(m,imported.language,'ru'));
+      const next=i18n.exportProject({...imported,equipment:rows});
+      assert.deepEqual([next.equipment[1].label,next.equipment[5].label],labels[target]);
+      assert.deepEqual(next.placements,before.placements);
+      assert.deepEqual(next.view,before.view);
+      assert.deepEqual(rows,before.equipment);
+    }
+  }
+  i18n.switchTo('en');
+});
+
+test('localized exports preserve custom labels and repeated copies of every template',()=>{
+  const i18n=require('./dist/i18n.js');
+  for(const [name,template] of Object.entries(model.templates)){
+    for(const code of ['en','kk','ru']){
+      i18n.switchTo(code);
+      for(const depth of [0,1,2,7,12]){
+        const original={name,label:i18n.templateLabel(name,depth,'ru')};
+        const [row]=i18n.exportProject({equipment:[original]}).equipment;
+        assert.ok(row.label.length<=80);
+        if(!depth)assert.equal(row.label,i18n.tr(name));
+        assert.deepEqual(i18n.translateItem(row,code,'ru'),original);
+      }
+      for(const label of ['Жұмыс үстелі 01',template.label,i18n.tr(name),template.label+' · копия A']){
+        const custom={name,label,customLabel:true};
+        const [row]=i18n.exportProject({equipment:[custom]}).equipment;
+        assert.deepEqual(i18n.translateItem(row,code,'ru'),custom);
+      }
+    }
+  }
+  i18n.switchTo('en');
+});

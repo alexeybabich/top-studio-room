@@ -43,12 +43,14 @@ The web and offline editions use the same project files. Imported files stay in 
 - **Save JSON** applies valid pending room settings before downloading. Correct any highlighted fields and save again if validation fails.
 - **Load JSON** shows the file name, room dimensions and item count before replacing the current layout. Save any changes you want to keep first. Canceling or choosing an invalid file leaves the current layout intact. Loading a project preserves the interface language.
 
-Version 1 files use `format: "top-studio-room"`, `version: 1` and `unit: "mm"`.
+**Save JSON** writes equipment labels and default copy names in the current interface language. For example, a desk appears as `Computer desk` in an English export. Reopen it in another language and the planner translates the template name again. Names you type stay exactly as entered.
+
+Version 1 files use `format: "top-studio-room"`, `version: 1` and `unit: "mm"`. The optional `language` field identifies the language of exported labels (`en`, `kk` or `ru`). Older files use the original Russian template labels. Importing a file leaves the active language unchanged.
 
 | Field | What it stores |
 | --- | --- |
 | `room` | Room dimensions, reception depth and openings |
-| `equipment` | Item IDs, templates, names and dimensions |
+| `equipment` | Item IDs, stable template keys, localized labels and dimensions. A `customLabel` flag protects user-defined names. |
 | `placements` | Zone, position, rotation and visibility for each item |
 | `view` | View mode, camera angle, tilt, zoom and partition display |
 
