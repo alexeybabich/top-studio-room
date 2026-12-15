@@ -69,9 +69,25 @@ header button{margin-left:0}
 #deleteDialog{width:min(420px,94vw);overflow-wrap:anywhere}
 #confirmDelete{background:#903d25;color:white}
 @media(max-width:600px){header{gap:8px;flex-wrap:wrap}header strong{font-size:18px}header button,#language{font-size:13px;padding:7px}#language{min-width:92px}}
-@media(max-width:410px){header strong{width:100%}#language{margin-left:0}header button{margin-left:auto}}
+.file-actions{display:flex;gap:8px}
+.file-actions button{white-space:nowrap;margin:0}
+#loadJson{color:#f4f8f3;background:transparent;border-color:#82998c}
+#loadJson:hover{background:#395848}
+#saveJson:hover{background:#fff}
+#loadDialog{width:min(440px,94vw);line-height:1.45}
+.file-details{margin:14px 0;background:#f1f5ee;border-radius:8px;padding:12px;overflow-wrap:anywhere}
+#fileSummary{color:var(--soft);font-size:14px}
+#fileSummary:not(:empty){margin-top:5px}
+#loadMessage{font-size:14px}
+@media(max-width:910px){header small{display:none}}
+@media(max-width:680px){header{flex-wrap:wrap;gap:10px}.file-actions{width:100%}.file-actions button{flex:1;font-size:13px;padding:8px 4px}}
+@media(max-width:350px){.file-actions{flex-wrap:wrap}}
 </style></head><body>
-<header><strong>TOP <span>Studio</span></strong><small data-i18n="title">Workshop planner</small><select id="language" aria-label="Language" data-aria-label="language" autocomplete="off"><option value="en" lang="en">English</option><option value="kk" lang="kk">Қазақша</option><option value="ru" lang="ru">Русский</option></select><button type="button" id="exportHtml" data-i18n="save">Save HTML ↓</button></header>
+<header><strong>TOP <span>Studio</span></strong><small data-i18n="title">Workshop planner</small><select id="language" aria-label="Language" data-aria-label="language" autocomplete="off"><option value="en" lang="en">English</option><option value="kk" lang="kk">Қазақша</option><option value="ru" lang="ru">Русский</option></select><div class="file-actions">
+<button type="button" id="loadJson" data-i18n="load" disabled>Load JSON ↑</button>
+<button type="button" id="saveJson" data-i18n="save" disabled>Save JSON ↓</button>
+<input type="file" accept=".json,application/json" id="jsonFile" hidden>
+</div></header>
 <main><div class="heading"><h1 data-i18n="room">Room</h1><div class="tabs" aria-label="View mode" data-aria-label="view"><button id="two" aria-pressed="true" data-i18n="plan">Top view</button><button id="three" aria-pressed="false" data-i18n="three">3D view</button></div></div>
 <div class="layout"><section class="view"><div class="stage"><canvas id="scene" tabindex="0" aria-label="Workshop floor plan with equipment" data-aria-label="scene"></canvas><div class="view-label" id="viewLabel"></div><button id="rotateMachine" class="on-object" hidden title="Rotate the selected item by 90°" data-title="rotate">↻ 90°</button><button id="dividerView" hidden type="button" aria-pressed="true" data-i18n="lower">Lower partition</button><div class="zoom"><button id="minus" aria-label="Zoom out" data-aria-label="out">−</button><button id="plus" aria-label="Zoom in" data-aria-label="in">+</button><button id="home" data-i18n="home">Reset view</button></div></div><div class="caption" id="hint"></div></section>
 <aside><div class="sideTabs" aria-label="Side panel" data-aria-label="panel"><button id="itemsTab" aria-pressed="true" data-i18n="equipment">Equipment</button><button id="settingsTab" aria-pressed="false" data-i18n="settings">Settings</button></div>
@@ -121,6 +137,13 @@ header button{margin-left:0}
 <p class="note" id="machineError" role="alert"></p>
 <div class="actions"><button type="button" id="cancelMachine" data-i18n="cancel">Cancel</button><button class="primary" type="submit" id="submitMachine" data-i18n="place">Add to plan</button></div>
 </form></dialog>
+<dialog id="loadDialog" aria-labelledby="loadHeading" aria-describedby="loadMessage">
+<h2 id="loadHeading"></h2>
+<div class="file-details"><strong id="fileName"></strong><p id="fileSummary"></p></div>
+<p id="loadMessage"></p>
+<div class="actions"><button id="cancelLoad" autofocus>Cancel</button>
+<button class="primary" id="acceptLoad" data-i18n="confirmLoad">Load plan</button></div>
+</dialog>
 <dialog id="deleteDialog" aria-labelledby="deletePrompt">
 <h3 id="deletePrompt"></h3>
 <div class="actions"><button id="cancelDelete" data-i18n="cancel">Cancel</button>
@@ -132,8 +155,18 @@ header button{margin-left:0}
 const StudioI18n = (() => {
   const languages=['en','kk','ru'];
   const messages={
+    update: ["New version · Open in a new tab ↗","Жаңа нұсқаны жаңа қойындыда ашу ↗","Открыть новую версию в другой вкладке ↗"],
+    imported: ["Plan loaded locally. Use Save JSON to keep your changes.","Жоспар ашылды. Өзгерістерді сақтау үшін «JSON сақтау» түймесін басыңыз.","План загружен локально. Для сохранения изменений нажми «Сохранить JSON»."],
+    otherVersion: ["Unsupported file format or version. Your current plan is unchanged.","Файл пішіміне немесе нұсқасына қолдау жоқ. Ағымдағы жоспар өзгерген жоқ.","Формат или версия файла не поддерживается. Текущий план не изменён."],
+    invalidFile: ["Choose a valid workshop plan in JSON format. Your current plan is unchanged.","Жоспардың дұрыс JSON файлын таңдаңыз. Ағымдағы жоспар өзгерген жоқ.","Выбери корректный JSON с планом мастерской. Текущий план не изменён."],
+    loadFailed: ["Could not load the plan","Жоспар ашылмады","Не удалось загрузить план"],
+    confirmLoad: ["Load plan","Жоспарды ашу","Загрузить план"],
+    itemCount: ["Items: {count}","Нысандар саны: {count}","Предметов: {count}"],
+    replaceNotice: ["The current plan and any unsaved changes will be replaced. The file stays on this device.","Ағымдағы жоспар мен сақталмаған өзгерістер жаңа жоспармен ауыстырылады. Файл осы құрылғыда қалады.","Новый план заменит текущий. Несохранённые изменения будут потеряны. Файл останется на этом устройстве."],
+    replacePlan: ["Load this layout?","Осы жоспарды ашасыз ба?","Загрузить этот план?"],
+    load: ["Load JSON ↑","JSON жүктеу ↑","Загрузить JSON ↑"],
     title: ["Workshop planner","Шеберхана жоспары","План мастерской"],
-    save: ["Save HTML ↓","HTML сақтау ↓","Сохранить HTML ↓"],
+    save: ["Save JSON ↓","JSON сақтау ↓","Сохранить JSON ↓"],
     room: ["Room","Бөлме","Помещение"],
     view: ["View mode","Көрініс режимі","Вид модели"],
     plan: ["Top view","Үстінен көрініс","План сверху"],
@@ -204,18 +237,18 @@ const StudioI18n = (() => {
     noSpace: ["No free space found.","Бос орын табылмады.","Не удалось найти свободное место."],
     noTurn: ["There is not enough room to rotate this item.","Нысанды бұруға орын жеткіліксіз.","Для поворота не хватает места между стенами."],
     saving: ["Saving layout…","Жоспар сақталып жатыр…","Сохраняю расстановку…"],
-    conflict: ["The layout changed in another tab. Use “Save HTML” to keep your version, then reload to see the saved project.","Жоспар басқа қойындыда өзгерді. Өз нұсқаңызды «HTML сақтау» арқылы сақтап, жобаны көру үшін бетті жаңартыңыз.","План изменён в другой вкладке. Сохрани свою версию кнопкой «Сохранить HTML». Обнови страницу, чтобы открыть сохранённый проект."],
+    conflict: ["The layout changed in another tab. Use “Save JSON” to keep your version, then reload to see the saved project.","Жоспар басқа қойындыда өзгерді. Өз нұсқаңызды «JSON сақтау» арқылы сақтап, жобаны көру үшін бетті жаңартыңыз.","План изменён в другой вкладке. Сохрани свою версию кнопкой «Сохранить JSON». Обнови страницу, чтобы открыть сохранённый проект."],
     local: ["Layout saved to Git on this computer.","Жоспар осы компьютердегі Git репозиторийіне сақталды.","Расстановка сохранена в Git на этом компьютере."],
     disk: ["Layout saved to disk. Git commit failed.","Жоспар файлға сақталды. Git коммитін жасау мүмкін болмады.","Расстановка записана в файл. Создать коммит пока не удалось."],
     pending: ["Saved locally. Waiting to sync with GitHub.","Осы компьютерде сақталды. GitHub-пен синхрондау күтілуде.","Коммит сохранён на компьютере. Отправка в GitHub ожидает подключения."],
     synced: ["Layout saved to GitHub.","Жоспар GitHub-та сақталды.","Расстановка сохранена в GitHub."],
-    offline: ["Server unavailable. Save your changes as HTML.","Сервер қолжетімсіз. Өзгерістерді HTML түрінде сақтаңыз.","Сервер недоступен. Сохрани изменения в HTML."],
-    standalone: ["Offline file · Save changes as HTML.","Дербес файл · Өзгерістерді HTML түрінде сақтауға болады.","Автономный файл · изменения можно сохранить в HTML."],
+    offline: ["Server unavailable. Save your changes as JSON.","Сервер қолжетімсіз. Өзгерістерді JSON түрінде сақтаңыз.","Сервер недоступен. Сохрани изменения в JSON."],
+    standalone: ["Offline file · Save changes as JSON.","Дербес файл · Өзгерістерді JSON түрінде сақтауға болады.","Автономный файл · изменения можно сохранить в JSON."],
     loaded: ["Layout loaded from project.","Жоспар жобадан жүктелді.","Расстановка загружена из проекта."],
-    portable: ["You can save changes as HTML.","Өзгерістерді HTML түрінде сақтауға болады.","Изменения можно сохранить в HTML."],
+    portable: ["You can save changes as JSON.","Өзгерістерді JSON түрінде сақтауға болады.","Изменения можно сохранить в JSON."],
     fallback: ["Saved layout unavailable. Showing the default layout.","Сақталған жоспар қолжетімсіз. Бастапқы жоспар көрсетілді.","Сохранённая конфигурация недоступна. Показана исходная модель."],
-    ready: ["HTML file ready to download.","HTML файлы жүктеп алуға дайын.","HTML подготовлен к скачиванию."],
-    failed: ["Could not prepare the HTML file. Try again.","HTML файлын дайындау мүмкін болмады. Қайталап көріңіз.","Не удалось подготовить HTML. Попробуй сохранить ещё раз."],
+    ready: ["JSON download started.","JSON файлын жүктеп алу басталды.","Началось скачивание JSON."],
+    failed: ["Could not save the JSON file.","JSON файлын сақтау мүмкін болмады.","Не удалось сохранить JSON."],
     laser: ["CO₂ laser","CO₂ лазері","CO₂-лазер"],
     printer: ["Roll printer","Орамды принтер","Рулонный принтер"],
     laminator: ["Manual laminator","Қол ламинаторы","Ручной ламинатор"],
@@ -392,7 +425,41 @@ const StudioModel = (() => {
       }
     }
   }
-  return {normalizeLayout,templates,original,initialPositions,doors,centeredX,dividerDoors,bounds,roomConfig,roomError,valid,footprint,intersects,fits,freeSpot};
+  // Version 1 extends the existing project layout with the current camera.
+  // Unversioned layouts include the original metre-based archives.
+  const roomKeys=Object.keys(roomConfig());
+  function projectFile(layout,view){
+    return {format:'top-studio-room',version:1,unit:'mm',room:layout.room,
+      equipment:layout.equipment,placements:layout.placements,view};
+  }
+  function parseProject(text){
+    const data=JSON.parse(text.replace(/^\uFEFF/,''));
+    if(!data||typeof data!=='object'||Array.isArray(data))throw Error('invalid');
+    if('format' in data||'version' in data){
+      if(data.format!=='top-studio-room'||data.version!==1)throw Error('version');
+      if(data.unit!=='mm'||!data.view)throw Error('invalid');
+    }
+    const layout=normalizeLayout(data);
+    if(!layout||!valid(layout))throw Error('invalid');
+    if(data.unit==='mm'&&(!data.equipment||!roomKeys.every(k=>Object.hasOwn(data.room,k))))throw Error('invalid');
+    if(!roomKeys.some(k=>Object.hasOwn(layout.room,k)))throw Error('invalid');
+    const view=data.view??{topView:true,angle:1.03,tilt:.58,zoom:1,fullDivider:true};
+    if(typeof view.topView!=='boolean'||typeof view.fullDivider!=='boolean'||
+       !Number.isFinite(view.angle)||!within(view.tilt,.24,1.25)||!within(view.zoom,.65,2.6))throw Error('invalid');
+    // Import only fields used by the planner, never foreign widget state or markup.
+    const config=roomConfig(layout.room);
+    const room=Object.fromEntries(roomKeys.map(k=>[k,config[k]]));
+    const equipment=(layout.equipment??original).map(({id,name,label,length,depth,height})=>
+      ({id,name,label,length,depth,height}));
+    const placements={};
+    for(const {id} of equipment){
+      const {x,position,turns,zone,placed}=layout.placements[id];
+      placements[id]={x,position,turns,...(zone==='reception'?{zone}:{}),...(placed===false?{placed}:{})};
+    }
+    const {topView,angle,tilt,zoom,fullDivider}=view;
+    return projectFile({room,equipment,placements},{topView,angle,tilt,zoom,fullDivider});
+  }
+  return {projectFile,parseProject,normalizeLayout,templates,original,initialPositions,doors,centeredX,dividerDoors,bounds,roomConfig,roomError,valid,footprint,intersects,fits,freeSpot};
 })();
 if(typeof module!=='undefined')module.exports=StudioModel;
 </script>
@@ -400,7 +467,6 @@ if(typeof module!=='undefined')module.exports=StudioModel;
 const canvas = document.querySelector('#scene');
 const ctx = canvas.getContext('2d');
 const form = document.querySelector('#form');
-const initialDocument = document.documentElement.cloneNode(true);
 const bundled=JSON.parse(document.querySelector('#bundledLayout')?.textContent||'null');
 const localProject=!bundled&&location.hostname==='127.0.0.1';
 const {normalizeLayout,dividerDoors,bounds,centeredX,templates,original,initialPositions,roomConfig,roomError,valid,footprint,intersects,fits,freeSpot}=StudioModel;
@@ -451,15 +517,16 @@ document.querySelector('#alignDoor').onclick=()=>{
   setSetting('secondX',centeredX(readSetting('frontX'),readSetting('frontW'),readSetting('secondW')));
   statusText('');
 };
-form.onsubmit=e=>{
-  e.preventDefault();
+form.onsubmit=e=>{e.preventDefault();applySettings();};
+function applySettings(){
   const next=Object.fromEntries(Object.keys(defaults).map(k=>[k,readSetting(k)]));
   const error=roomError(next,tr);
-  if(error){statusText(error);return;}
+  if(error){statusText(error);return false;}
   sizes=roomSizes(next);
   for(const m of machines())placements[m.id].x=m.x;
   statusText(tr('applied'));persistProject();redraw();
-};
+  return true;
+}
 function statusText(s){
   const el=document.querySelector('#status');
   el.textContent=s;el.style.color=s===tr('applied')?'var(--green)':'';
@@ -873,8 +940,8 @@ language.onchange=()=>{
   renderList();
   redraw();
 };
-function mode(isTop){
-  topView=isTop;zoom=1;document.querySelector('#three').setAttribute('aria-pressed',String(!isTop));
+function mode(isTop,initialZoom=1){
+  topView=isTop;zoom=initialZoom;document.querySelector('#three').setAttribute('aria-pressed',String(!isTop));
   document.querySelector('#two').setAttribute('aria-pressed',String(isTop));
   updateViewText();
   dividerView.hidden=isTop;
@@ -1237,7 +1304,7 @@ function persistProject() {
 }
 retrySave.onclick = persistProject;
 async function openProject() {
-  if(valid(bundled)){applyLayout(bundled);showStatus('standalone');return;}
+  if(valid(bundled)){applyLayout(bundled);showStatus(location.protocol==='file:'?'standalone':'portable');return;}
   for(const path of (localProject?['/api/layout','./layout.json']:['./layout.json'])){
     try{
       const response=await fetch(path,{cache:'no-store'});
@@ -1249,26 +1316,99 @@ async function openProject() {
   }
   showStatus('fallback');
 }
-async function exportHtml(){
-  const button=document.querySelector('#exportHtml');button.disabled=true;
+const saveButton=document.querySelector('#saveJson');
+const loadButton=document.querySelector('#loadJson');
+const fileInput=document.querySelector('#jsonFile');
+const loadDialog=document.querySelector('#loadDialog');
+const acceptLoad=document.querySelector('#acceptLoad');
+const cancelLoad=document.querySelector('#cancelLoad');
+const loadMessage=document.querySelector('#loadMessage');
+let pendingProject=null;
+function fileDialog(key){
+  document.querySelector('#loadHeading').textContent=tr(key);
+  acceptLoad.hidden=!pendingProject;
+  cancelLoad.textContent=tr(pendingProject?'cancel':'close');
+  loadDialog.showModal();
+  cancelLoad.focus();
+}
+function currentProject(){
+  return StudioModel.projectFile(currentLayout(),{topView,angle,tilt,zoom,fullDivider});
+}
+saveButton.onclick=()=>{
+  // Avoid exporting the previous dimensions when the settings form has pending edits.
+  if(Object.keys(defaults).some(key=>readSetting(key)!==sizes[key])){
+    sideTab(true);
+    if(!applySettings())return;
+  }
   try{
-    const doc=initialDocument.cloneNode(true);
-    for(const entry of doc.querySelectorAll('script[src]')){
-      const response=await fetch(entry.getAttribute('src'));
-      if(!response.ok)throw Error();
-      entry.removeAttribute('src');entry.textContent=await response.text();
+    const file=currentProject();
+    if(!valid(file))throw Error('invalid');
+    const blob=new Blob([JSON.stringify(file,null,2)+'\n'],{type:'application/json;charset=utf-8'});
+    const link=document.createElement('a');
+    link.href=URL.createObjectURL(blob);
+    link.download='TOP-Studio-'+new Date().toISOString().replace(/[:.]/g,'-')+'.json';
+    document.body.append(link);
+    try{link.click();}finally{
+      link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),60000);
     }
-    let data=doc.querySelector('#bundledLayout');
-    if(!data){data=document.createElement('script');data.type='application/json';data.id='bundledLayout';doc.querySelector('script').before(data);}
-    data.textContent=JSON.stringify(currentLayout()).replaceAll('<','\\u003c');
-    const url=URL.createObjectURL(new Blob(['<!doctype html>\n',doc.outerHTML],{type:'text/html;charset=utf-8'}));
-    const a=document.createElement('a');a.href=url;a.download='TOP-Studio-'+new Date().toISOString().replace(/[:.]/g,'-')+'.html';
-    document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
     showStatus('ready');
   }catch{showStatus('failed');}
-  finally{button.disabled=false;}
+};
+loadButton.onclick=()=>fileInput.click();
+fileInput.onchange=async()=>{
+  const file=fileInput.files[0];
+  fileInput.value='';
+  if(!file)return;
+  pendingProject=null;
+  loadButton.disabled=true;
+  document.querySelector('#fileName').textContent=file.name;
+  const summary=document.querySelector('#fileSummary');
+  summary.textContent='';
+  try{
+    const project=StudioModel.parseProject(await file.text());
+    const {totalLength,width,height}=project.room;
+    summary.textContent=[totalLength,width,height].join(' × ')+' '+tr('unit')+' · '+
+      tr('itemCount',{count:project.equipment.length});
+    loadMessage.textContent=tr('replaceNotice');
+    pendingProject=project;
+  }catch(error){
+    loadMessage.textContent=tr(error.message==='version'?'otherVersion':'invalidFile');
+  }finally{loadButton.disabled=false;}
+  fileDialog(pendingProject?'replacePlan':'loadFailed');
+};
+function dismissFile(){
+  pendingProject=null;
+  loadDialog.close();
 }
-document.querySelector('#exportHtml').onclick=exportHtml;
-document.querySelector('main').inert = true;
-openProject().finally(() => {document.querySelector('main').inert = false;});
+cancelLoad.onclick=dismissFile;
+loadDialog.oncancel=()=>{pendingProject=null;};
+acceptLoad.onclick=async()=>{
+  if(!pendingProject)return;
+  const project=pendingProject;
+  // Finish outstanding saves of the previous project. Imported files stay local.
+  acceptLoad.disabled=true;
+  await saveQueue;
+  acceptLoad.disabled=false;
+  if(pendingProject!==project)return;
+  serverRevision=null;
+  retrySave.hidden=true;
+  pointer=null;
+  statusText('');
+  itemError.textContent='';
+  applyLayout(project);
+  const view=project.view;
+  angle=view.angle;tilt=view.tilt;fullDivider=view.fullDivider;
+  dividerView.setAttribute('aria-pressed',String(fullDivider));
+  mode(view.topView,view.zoom);
+  sideTab(false);
+  document.querySelector('#inventory').scrollTop=0;
+  dismissFile();
+  showStatus('imported');
+};
+saveButton.disabled=loadButton.disabled=true;
+document.querySelector('main').inert=true;
+openProject().finally(()=>{
+  document.querySelector('main').inert=false;
+  saveButton.disabled=loadButton.disabled=false;
+});
 </script></body></html>

@@ -1,2 +1,5 @@
 .openai/
 dist/layout.json.tmp
+node_modules/
+.astro/
+.web-build/

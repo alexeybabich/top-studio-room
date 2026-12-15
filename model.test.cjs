@@ -135,3 +135,28 @@ test('all interface keys resolve in English, Kazakh and Russian',()=>{
   }
   assert.equal(switchTo('unknown'),'en');
 });
+
+test('JSON project restores a rotated view, hidden items and custom names',()=>{
+  const layout=structuredClone(require('./dist/layout.json'));
+  layout.equipment[0].label='Қабылдау </script> №1';
+  layout.placements[1].placed=false;
+  const view={topView:false,angle:1.97,tilt:.52,zoom:1.36,fullDivider:false};
+  const file=model.projectFile(layout,view);
+  assert.deepEqual(model.parseProject('\uFEFF'+JSON.stringify(file)),file);
+  assert.deepEqual(model.parseProject(JSON.stringify(layout)).room,layout.room);
+  const old=model.parseProject(JSON.stringify(require('./layouts/2026-12-08T23-40-45.json')));
+  assert.equal(old.room.reception,2400);
+  assert.equal(old.equipment.length,5);
+  assert.equal(old.view.topView,true);
+});
+
+test('reject malformed, incomplete and incompatible workshop files',()=>{
+  const data=model.parseProject(JSON.stringify(require('./dist/layout.json')));
+  assert.throws(()=>model.parseProject('{'));
+  for(const patch of [{version:2},{format:'foreign'},{unit:'cm'},{room:{}},{placements:{}},
+    {room:{...data.room,gateX:-1}},{view:{...data.view,zoom:0}},
+    {equipment:[...data.equipment,data.equipment[0]]},
+    {placements:{...data.placements,1:{...data.placements[1],turns:4}}}]){
+    assert.throws(()=>model.parseProject(JSON.stringify({...data,...patch})));
+  }
+});
