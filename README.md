@@ -1,5 +1,7 @@
 # TOP Studio · Workshop Planner
 
+This repository contains the first stable version of Workshop Planner. The next generation will be developed in a separate repository.
+
 [Open the live demo](https://workshop-planner.webflow.io/) · [Download the offline planner](https://github.com/alexeybabich/top-studio-room/raw/refs/heads/main/Workshop.html) · [Open in GitHub Codespaces](https://codespaces.new/alexeybabich/top-studio-room?quickstart=1)
 
 Workshop Planner is a browser-based 2D and 3D layout tool for a print and signage studio. It helps the team decide where to place printers, worktables and desks before moving equipment into the building.
