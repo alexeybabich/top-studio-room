@@ -1,24 +1,24 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TOP Studio · Помещение</title>
+<title>TOP Studio · Room</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f7f8f6;color:#252c29;font:16px "Segoe UI",Arial,sans-serif}button,input{font:inherit;color:inherit}button{cursor:pointer;background:white;border:1px solid #d9ddd7;border-radius:6px;padding:8px 13px}button:hover{background:#eef1eb}button:focus-visible,input:focus-visible,canvas:focus-visible{outline:3px solid #8f6138;outline-offset:2px}header{height:60px;background:#202925;color:white;display:flex;align-items:center;padding:0 4vw;gap:22px}.brand{font-size:22px;font-weight:750;letter-spacing:-1.3px}.brand i{font-style:normal;font-weight:400}.divider{height:18px;border-left:1px solid #68706b}.project{font-size:14px;color:#d1d6d2}main{max-width:1600px;margin:auto;padding:30px 4vw}h1{margin:0;font-size:clamp(30px,3.2vw,47px);font-weight:620;letter-spacing:-1.9px}p{line-height:1.5}.heading{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:23px}.tabs{display:flex;background:#e9ece7;border:1px solid #d7dcd6;border-radius:8px;padding:3px;gap:3px}.tabs button{font-size:14px;background:transparent;border:0}.tabs button[aria-pressed=true]{background:#28382e;color:white}.layout{display:grid;grid-template-columns:minmax(0,1fr) 278px;border:1px solid #cfd5ce;border-radius:12px;overflow:hidden;background:white}.view{min-width:0;display:flex;flex-direction:column}.stage{position:relative;flex:1;min-height:460px;background:#eff1ed;background-image:radial-gradient(#d5dad3 .8px,transparent .9px);background-size:16px 16px}canvas{display:block;width:100%;height:100%;position:absolute;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}.zoom{position:absolute;bottom:14px;right:14px;display:flex;gap:3px}.zoom button{min-width:34px;font-size:15px;padding:6px 10px}.caption{font-size:13px;color:#536059;border-top:1px solid #d9ded8;padding:11px 18px;min-height:40px}aside{padding:21px 20px 18px;border-left:1px solid #cfd5ce}h2{font-size:20px;letter-spacing:-.5px;margin:0 0 8px}aside p{margin:0 0 17px;color:#626b65;font-size:14px}.section{border-top:1px solid #e1e5df;padding-top:14px;margin-top:14px}h3{font-size:15px;font-weight:650;margin:0 0 9px;display:flex;align-items:center;gap:8px}.swatch{width:12px;height:12px;background:#c3b79d;border:1px solid #a79b84;border-radius:2px}.swatch.light{background:#f1f1ec;border-color:#b9c0bd}label{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:14px;margin:6px 0}input[type=number]{width:72px;padding:4px 6px;border:1px solid #ccd3cb;background:#f8faf7;border-radius:4px;text-align:right;font-size:14px}small{color:#566158;font-size:13px}#status{font-size:13px;color:#526b51;margin-top:8px;min-height:16px}aside button{width:100%;margin-top:11px;background:#28382e;color:white}aside button:hover{background:#354e40}details{font-size:14px;margin:14px 0;color:#49554d}summary{cursor:pointer;font-weight:600}details p{max-width:880px;margin:8px 0}.mode-label{position:absolute;top:14px;left:16px;font-size:13px;background:#f8faf5eb;border:1px solid #d4d9d1;border-radius:5px;padding:5px 9px;pointer-events:none}
 @media(min-width:1500px){.stage{min-height:620px}}@media(max-width:850px){main{padding:20px 14px}.layout{grid-template-columns:minmax(0,1fr) 228px}aside{padding:16px 12px}.heading{margin-bottom:14px}}@media(max-width:760px){.layout{display:flex;flex-direction:column}.stage{height:440px;min-height:0;flex:none}.heading{align-items:flex-start;flex-direction:column}.tabs button{padding:7px 14px}aside{border:0;border-top:1px solid #cfd5ce;padding:16px}.caption{font-size:12px}header{padding:0 16px;height:50px}h1{font-size:33px}}
 .equipment{padding:12px 18px;border-top:1px solid #d9ded8;display:flex;gap:8px 16px;flex-wrap:wrap;color:#39463f;font-size:14px}.equipment button{display:inline-flex;align-items:center;gap:6px}.equipment b{border-radius:50%;background:#263b31;color:white;display:inline-grid;place-items:center;width:21px;height:21px;font-size:12px}.fit-note{color:#854326;font-size:14px}
 .equipment button{font-size:14px;padding:4px 7px}.equipment button[aria-pressed=true]{background:#e0ebe0;border-color:#53765f}.rotation{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 18px 14px;font-size:14px}.rotation button{background:#28382e;color:white}.rotation button:disabled{opacity:.5;cursor:default}</style>
-<header><span class="brand">TOP <i>Studio</i></span><span class="divider"></span><span class="project">План мастерской</span></header>
-<main><div class="heading"><h1>Помещение</h1><div class="tabs" aria-label="Вид модели"><button id="three" aria-pressed="true">3D-модель</button><button id="two" aria-pressed="false">План сверху</button></div></div>
-<div class="layout"><section class="view"><div class="stage"><canvas id="scene" tabindex="0" aria-label="Модель цеха и ресепшна. Стрелки поворачивают модель, плюс и минус меняют масштаб."></canvas><div class="mode-label" id="viewLabel">В разрезе</div><div class="zoom"><button id="minus" aria-label="Уменьшить">−</button><button id="plus" aria-label="Увеличить">+</button><button id="home" title="Вернуть исходный ракурс и масштаб">Общий вид</button></div></div><div class="caption" id="hint"></div><div class="equipment" aria-label="Выбор оборудования"><button type="button" data-machine="1" aria-pressed="false"><b>1</b> CO₂-лазер 130 × 90 см</button><button type="button" data-machine="2" aria-pressed="false"><b>2</b> Рулонный принтер 130 см</button><button type="button" data-machine="3" aria-pressed="false"><b>3</b> Ручной ламинатор 130 см</button><button type="button" data-machine="4" aria-pressed="false"><b>4</b> Стол 130 × 250 см</button><button type="button" data-machine="5" aria-pressed="false"><b>5</b> УФ-принтер Mutoh XpertJet 461UF · A3+</button></div><div class="rotation"><span id="rotationStatus" role="status">Выбери объект на плане или в списке</span><button id="rotateMachine" type="button" disabled>Повернуть на 90° ↻</button></div></section>
-<aside><h2>Общий габарит</h2><p><strong>11,6 × 6,5 м · 75,4 м²</strong><br>По данным из кадастрового документа на участок. Внутренние размеры требуют обмера.</p><form id="form">
-<div class="section"><h3><span class="swatch light"></span>Ресепшн</h3><label>Глубина, м<input name="reception" type="number" step=".01" min="1" max="9.6" required></label><small>По фото · плитка ≈ 60 × 60 см</small></div>
-<div class="section"><h3><span class="swatch"></span>Цех</h3><p id="workshopSize"></p><small>Расчёт до дальней стены · плитка ≈ 40 × 40 см</small></div>
-<div class="section"><label>Высота потолка, м<input name="height" type="number" step=".01" min="2.1" max="8" required></label></div><button type="submit">Применить размеры</button><div role="status" id="status"></div></form></aside></div>
+<header><span class="brand">TOP <i>Studio</i></span><span class="divider"></span><span class="project">Workshop Planner</span></header>
+<main><div class="heading"><h1>Room</h1><div class="tabs" aria-label="View mode"><button id="three" aria-pressed="true">3D view</button><button id="two" aria-pressed="false">Top view</button></div></div>
+<div class="layout"><section class="view"><div class="stage"><canvas id="scene" tabindex="0" aria-label="Workshop and reception. Use the arrow keys to orbit and the plus and minus keys to zoom."></canvas><div class="mode-label" id="viewLabel">Cutaway</div><div class="zoom"><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="home" title="Reset camera angle and zoom">Reset view</button></div></div><div class="caption" id="hint"></div><div class="equipment" aria-label="Equipment selection"><button type="button" data-machine="1" aria-pressed="false"><b>1</b> CO₂ laser 1300 × 900 mm</button><button type="button" data-machine="2" aria-pressed="false"><b>2</b> Roll printer 1300 mm</button><button type="button" data-machine="3" aria-pressed="false"><b>3</b> Manual laminator 1300 mm</button><button type="button" data-machine="4" aria-pressed="false"><b>4</b> Worktable 1300 × 2500 mm</button><button type="button" data-machine="5" aria-pressed="false"><b>5</b> Mutoh XpertJet 461UF UV printer · A3+</button></div><div class="rotation"><span id="rotationStatus" role="status">Select an item on the plan or in the list</span><button id="rotateMachine" type="button" disabled>Rotate 90° ↻</button></div></section>
+<aside><h2>Overall dimensions</h2><p><strong>11600 × 6500 mm · 75.4 m²</strong><br>Based on the cadastral record. Verify interior dimensions on site.</p><form id="form">
+<div class="section"><h3><span class="swatch light"></span>Reception</h3><label>Depth, m<input name="reception" type="number" step=".01" min="1" max="9.6" required></label><small>Estimated from photos · tiles ≈ 600 × 600 mm</small></div>
+<div class="section"><h3><span class="swatch"></span>Workshop</h3><p id="workshopSize"></p><small>Depth to the far wall · tiles ≈ 400 × 400 mm</small></div>
+<div class="section"><label>Ceiling height, m<input name="height" type="number" step=".01" min="2.1" max="8" required></label></div><button type="submit">Apply dimensions</button><div role="status" id="status"></div></form></aside></div>
 
-<p><small id="planStatus" role="status">Изменения сохраняются в этом браузере.</small> <button id="retrySave" type="button" hidden>Повторить сохранение</button></p>
+<p><small id="planStatus" role="status">Changes are saved in this browser.</small> <button id="retrySave" type="button" hidden>Retry save</button></p>
 <p id="fitNote" class="fit-note" role="status" hidden></p>
-<details><summary>Габариты оборудования в модели</summary><p>Предварительные габариты корпусов (длина × глубина × высота): лазер 205 × 150 × 110 см, принтер 215 × 80 × 125 см, ручной ламинатор на стойке 165 × 65 × 115 см. Для рельефной печати выбран ориентир Mutoh XpertJet 461UF с белыми чернилами и лаком. Поле печати 483 × 329 мм, корпус 1188 × 972 × 597 мм. Для планировки принята тумба 130 × 105 × 80 см. На плане принтер с тумбой перемещаются и поворачиваются вместе. Размер столешницы задан — 130 × 250 см, высота принята 90 см. Отдельные вытяжка и чиллер лазера, открывание крышек и сервисные зоны в этой расстановке не показаны.</p></details>
-<details><summary>Как рассчитаны размеры</summary><p>Прямоугольник 11,6 × 6,5 м условно отведён под ресепшн и цех. Модель вычитает глубину ресепшна из общей длины. Толщина стен и площадь помещений за дальним проёмом в расчёте не учтены. Положение перегородки, проёмов и высота приняты по фото.</p></details><details id="layoutData"><summary>Координаты и повороты оборудования</summary><pre id="layoutJson"></pre></details></main>
+<details><summary>Equipment dimensions</summary><p>Estimated machine dimensions (length × depth × height) are 2050 × 1500 × 1100 mm for the laser, 2150 × 800 × 1250 mm for the roll printer and 1650 × 650 × 1150 mm for the manual laminator on its stand. The Mutoh XpertJet 461UF uses white ink and varnish for raised printing. Its print area is 483 × 329 mm and its body measures 1188 × 972 × 597 mm. The printer and its estimated 1300 × 1050 × 800 mm cabinet move and rotate together. The worktable measures 1300 × 2500 mm with an assumed height of 900 mm. The model excludes the separate laser exhaust system, chiller, lid travel and service clearances.</p></details>
+<details><summary>How the room dimensions were estimated</summary><p>Reception and the workshop share an estimated 11600 × 6500 mm footprint. The model subtracts reception depth from the total length to calculate workshop depth. It excludes wall thickness and rooms beyond the rear opening. The partition and opening positions and ceiling height are estimates based on photos.</p></details><details id="layoutData"><summary>Equipment positions and rotations</summary><pre id="layoutJson"></pre></details></main>
 <script type="application/json" id="bundledLayout">{"room":{"reception":2.4,"height":2.6},"placements":{"1":{"x":0.18755922670717662,"position":0.9369554372313159,"turns":0},"2":{"x":4.0844071451822925,"position":0.09923721340388005,"turns":1},"3":{"x":4.414033044778523,"position":0.2715643446969179,"turns":1},"4":{"x":3.899786693431712,"position":0.5846763429488843,"turns":2},"5":{"x":2.50615234375,"position":0.9190469835069447,"turns":0}}}</script>
 <script>'use strict';
 const canvas = document.querySelector('#scene');
@@ -50,13 +50,13 @@ form.onsubmit = event => {
   sizes = roomSizes(next);
   try {
     localStorage.setItem(key,JSON.stringify(next));
-    statusText('Размеры сохранены в этом браузере.');
-  } catch {statusText('Размеры применены для этого просмотра.');}
+    statusText('Dimensions saved in this browser.');
+  } catch {statusText('Dimensions applied to this view only.');}
   persistProject();
   redraw();
 };
 function statusText(s){document.querySelector('#status').textContent=s;}
-const fmt = n => Number(n.toFixed(2)).toLocaleString('ru-RU');
+const fmt = n => Number(n.toFixed(2)).toLocaleString('en-US');
 let angle=1.03, tilt=.58, zoom=1, topView=false, pointer=null;
 let scale, ox, oy, cw, ch, depth, midX, midZ;
 function raw(x,y,z) {
@@ -176,9 +176,9 @@ function plan(){
   line3([0,0,0],[f*.38,0,0],'#536960',4);line3([f*.67,0,0],[f,0,0],'#536960',4);
   line3([f*.38,0,0],[f*.67,0,0],'#91a69c',1);
   polygon([[w*.32,0,b-.2],[w*.59,0,b-.2],[w*.59,0,b-.07],[w*.32,0,b-.07]],'#b5bdb1','#737f72');
-  dim([-.48,0,r],[-.48,0,b],fmt(l)+' м',true);dim([-.48,0,0],[-.48,0,r],fmt(r)+' м',true);
-  dim([0,0,b+.53],[w,0,b+.53],fmt(w)+' м');dim([0,0,-.56],[f,0,-.56],fmt(f)+' м');
-  dim([w+.58,0,0],[w+.58,0,b],fmt(footprint.length)+' м',true);
+  dim([-.48,0,r],[-.48,0,b],fmt(l)+' m',true);dim([-.48,0,0],[-.48,0,r],fmt(r)+' m',true);
+  dim([0,0,b+.53],[w,0,b+.53],fmt(w)+' m');dim([0,0,-.56],[f,0,-.56],fmt(f)+' m');
+  dim([w+.58,0,0],[w+.58,0,b],fmt(footprint.length)+' m',true);
 }
 // X is measured from the left wall, Z from reception toward the rear opening.
 // Body dimensions are placeholders until the actual machines have been selected.
@@ -273,7 +273,7 @@ function drawMachines(){
     items.slice(i+1).some(b=>a.x<b.x+b.w && b.x<a.x+a.w && a.z<b.z+b.d && b.z<a.z+a.d));
   const note=document.querySelector('#fitNote');
   note.hidden=!overlap;
-  note.textContent=overlap?'В этом положении корпуса пересекаются либо выходят за границу цеха. Проверь план сверху.':'';
+  note.textContent=overlap?'Equipment overlaps or extends outside the workshop. Check the top view.':'';
   faces=[];
   items.forEach(machineMesh);
   faces.sort((a,b)=>a.sort-b.sort);
@@ -286,7 +286,7 @@ function drawMachines(){
   }
 }
 function redraw(){
-  document.querySelector('#workshopSize').textContent=fmt(sizes.length)+' × '+fmt(sizes.width)+' м';
+  document.querySelector('#workshopSize').textContent=fmt(sizes.length)+' × '+fmt(sizes.width)+' m';
   const rect=canvas.getBoundingClientRect();cw=rect.width;ch=rect.height;
   if(!cw||!ch)return;
   const ratio=Math.min(window.devicePixelRatio||1,2);
@@ -303,14 +303,14 @@ function redraw(){
   floor(f,0,r,.6,'#f4f4ed','#b8c0b6');floor(w,r,r+l,.4,'#d2c9b5','#aca693');
   faces=[];
   if(topView)plan();else architecture();
-  drawMachines();tag('Ресепшн',[f*.53,.04,r*.53]);
+  drawMachines();tag('Reception',[f*.53,.04,r*.53]);
 }
 function mode(isTop){
   topView=isTop;zoom=1;document.querySelector('#three').setAttribute('aria-pressed',String(!isTop));
   document.querySelector('#two').setAttribute('aria-pressed',String(isTop));
-  document.querySelector('#viewLabel').textContent=isTop?'План сверху':'3D · стены в разрезе';
-  document.querySelector('#hint').textContent=isTop?'Перетащи оборудование на плане, чтобы изменить расстановку.':'Вращение — перетаскиванием. Перемещать оборудование можно на плане сверху.';
-  if (viewerOnly) document.querySelector('#hint').textContent = isTop ? 'Выбери предмет, чтобы увидеть его поворот.' : 'Перетаскивай, чтобы осмотреть помещение.';
+  document.querySelector('#viewLabel').textContent=isTop?'Top view':'3D · Cutaway';
+  document.querySelector('#hint').textContent=isTop?'Drag items to rearrange the equipment.':'Drag to orbit. Switch to the top view to move equipment.';
+  if (viewerOnly) document.querySelector('#hint').textContent = isTop ? 'Select an item to see its rotation.' : 'Drag to orbit the room.';
   canvas.style.cursor=isTop?'default':'grab';redraw();
 }
 function magnify(factor){zoom=Math.max(.65,Math.min(2.6,zoom*factor));redraw();}
@@ -319,7 +319,7 @@ function selectMachine(id){
   const m=machines().find(item=>item.id===id);
   for(const button of machineButtons)button.setAttribute('aria-pressed',String(Number(button.dataset.machine)===id));
   rotateButton.disabled=viewerOnly || !m;
-  document.querySelector('#rotationStatus').textContent=m?'Объект № '+id+' · поворот '+(90*m.turns)+'°':'Выбери объект на плане или в списке';
+  document.querySelector('#rotationStatus').textContent=m?'Item '+id+' · rotation '+(90*m.turns)+'°':'Select an item on the plan or in the list';
   redraw();
 }
 for(const button of machineButtons)button.onclick=()=>selectMachine(Number(button.dataset.machine));
@@ -334,7 +334,7 @@ rotateButton.onclick=()=>{
   const newWidth=m.d,newDepth=m.w;
   const freeZ=sizes.length-newDepth;
   if(freeZ<0 || newWidth>sizes.width){
-    document.querySelector('#rotationStatus').textContent='Для поворота не хватает места между стенами.';
+    document.querySelector('#rotationStatus').textContent='There is not enough space between the walls to rotate this item.';
     return;
   }
   const x=Math.max(0,Math.min(sizes.width-newWidth,m.x+(m.w-newWidth)/2));
@@ -414,7 +414,7 @@ function applyLayout(layout) {
 function persistProject() {
   if (!serverRevision) return;
   const snapshot = JSON.stringify(currentLayout());
-  planStatus.textContent = 'Сохраняю расстановку…';
+  planStatus.textContent = 'Saving layout…';
   saveQueue = saveQueue.then(async () => {
     if (hasConflict) return;
     try {
@@ -422,7 +422,7 @@ function persistProject() {
         'Content-Type':'application/json','If-Match':serverRevision}, body:snapshot});
       if (response.status === 409) {
         hasConflict = true;
-        planStatus.textContent = 'План изменён в другой вкладке. Твои координаты доступны ниже. Обнови страницу, чтобы открыть сохранённый проект.';
+        planStatus.textContent = 'The layout changed in another tab. Your coordinates are shown below. Reload to view the saved project.';
         retrySave.hidden = true;
         return;
       }
@@ -430,15 +430,15 @@ function persistProject() {
       serverRevision = response.headers.get('ETag');
       const {state} = await response.json();
       const messages = {
-        local:'Расстановка сохранена в Git на этом компьютере.',
-        disk:'Расстановка записана в файл. Создать коммит пока не удалось.',
-        pending:'Коммит сохранён на компьютере. Отправка в GitHub ожидает подключения.',
-        synced:'Расстановка сохранена в GitHub.'
+        local:'Layout committed to the local Git repository.',
+        disk:'Layout saved to disk. The Git commit failed.',
+        pending:'Committed locally. Waiting for a connection to GitHub.',
+        synced:'Layout saved to GitHub.'
       };
       planStatus.textContent = messages[state];
       retrySave.hidden = state !== 'pending' && state !== 'disk';
     } catch {
-      planStatus.textContent = 'Сервер недоступен. Изменения остались в этом браузере.';
+      planStatus.textContent = 'Server unavailable. Changes remain in this browser.';
       retrySave.hidden = false;
     }
   });
@@ -449,7 +449,7 @@ async function openProject() {
     for (const control of form.elements) control.disabled = true;
     form.querySelector('button').hidden = true;
     rotateButton.hidden = true;
-    planStatus.textContent = 'Просмотр сохранённой расстановки.';
+    planStatus.textContent = 'Viewing a saved layout.';
     if (bundled) return;
   }
   if (location.protocol === 'file:') return;
@@ -462,7 +462,7 @@ async function openProject() {
       if (!reply.headers.get('ETag') || !valid(layout.room)) throw Error();
       serverRevision = reply.headers.get('ETag');
       applyLayout(layout);
-      planStatus.textContent = 'Расстановка загружена из проекта. Изменения сохраняются автоматически.';
+      planStatus.textContent = 'Project layout loaded. Changes are saved automatically.';
       return;
     } catch {}
   }
@@ -481,7 +481,7 @@ async function openProject() {
         applyLayout({room:localRoom && valid(localRoom) ? localRoom : layout.room,
           placements:{...layout.placements,...localPositions}});
       }
-    } catch {planStatus.textContent = 'Файл проекта недоступен. Открыта расстановка этого браузера.';}
+    } catch {planStatus.textContent = 'Project file unavailable. Showing the layout from this browser.';}
   }
 }
 document.querySelector('main').inert = true;
