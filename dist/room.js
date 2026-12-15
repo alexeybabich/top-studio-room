@@ -2,7 +2,6 @@
 const canvas = document.querySelector('#scene');
 const ctx = canvas.getContext('2d');
 const form = document.querySelector('#form');
-const initialDocument = document.documentElement.cloneNode(true);
 const bundled=JSON.parse(document.querySelector('#bundledLayout')?.textContent||'null');
 const localProject=!bundled&&location.hostname==='127.0.0.1';
 const {normalizeLayout,dividerDoors,bounds,centeredX,templates,original,initialPositions,roomConfig,roomError,valid,footprint,intersects,fits,freeSpot}=StudioModel;
@@ -53,15 +52,16 @@ document.querySelector('#alignDoor').onclick=()=>{
   setSetting('secondX',centeredX(readSetting('frontX'),readSetting('frontW'),readSetting('secondW')));
   statusText('');
 };
-form.onsubmit=e=>{
-  e.preventDefault();
+form.onsubmit=e=>{e.preventDefault();applySettings();};
+function applySettings(){
   const next=Object.fromEntries(Object.keys(defaults).map(k=>[k,readSetting(k)]));
   const error=roomError(next,tr);
-  if(error){statusText(error);return;}
+  if(error){statusText(error);return false;}
   sizes=roomSizes(next);
   for(const m of machines())placements[m.id].x=m.x;
   statusText(tr('applied'));persistProject();redraw();
-};
+  return true;
+}
 function statusText(s){
   const el=document.querySelector('#status');
   el.textContent=s;el.style.color=s===tr('applied')?'var(--green)':'';
@@ -475,8 +475,8 @@ language.onchange=()=>{
   renderList();
   redraw();
 };
-function mode(isTop){
-  topView=isTop;zoom=1;document.querySelector('#three').setAttribute('aria-pressed',String(!isTop));
+function mode(isTop,initialZoom=1){
+  topView=isTop;zoom=initialZoom;document.querySelector('#three').setAttribute('aria-pressed',String(!isTop));
   document.querySelector('#two').setAttribute('aria-pressed',String(isTop));
   updateViewText();
   dividerView.hidden=isTop;
@@ -839,7 +839,7 @@ function persistProject() {
 }
 retrySave.onclick = persistProject;
 async function openProject() {
-  if(valid(bundled)){applyLayout(bundled);showStatus('standalone');return;}
+  if(valid(bundled)){applyLayout(bundled);showStatus(location.protocol==='file:'?'standalone':'portable');return;}
   for(const path of (localProject?['/api/layout','./layout.json']:['./layout.json'])){
     try{
       const response=await fetch(path,{cache:'no-store'});
@@ -851,25 +851,98 @@ async function openProject() {
   }
   showStatus('fallback');
 }
-async function exportHtml(){
-  const button=document.querySelector('#exportHtml');button.disabled=true;
+const saveButton=document.querySelector('#saveJson');
+const loadButton=document.querySelector('#loadJson');
+const fileInput=document.querySelector('#jsonFile');
+const loadDialog=document.querySelector('#loadDialog');
+const acceptLoad=document.querySelector('#acceptLoad');
+const cancelLoad=document.querySelector('#cancelLoad');
+const loadMessage=document.querySelector('#loadMessage');
+let pendingProject=null;
+function fileDialog(key){
+  document.querySelector('#loadHeading').textContent=tr(key);
+  acceptLoad.hidden=!pendingProject;
+  cancelLoad.textContent=tr(pendingProject?'cancel':'close');
+  loadDialog.showModal();
+  cancelLoad.focus();
+}
+function currentProject(){
+  return StudioModel.projectFile(currentLayout(),{topView,angle,tilt,zoom,fullDivider});
+}
+saveButton.onclick=()=>{
+  // Avoid exporting the previous dimensions when the settings form has pending edits.
+  if(Object.keys(defaults).some(key=>readSetting(key)!==sizes[key])){
+    sideTab(true);
+    if(!applySettings())return;
+  }
   try{
-    const doc=initialDocument.cloneNode(true);
-    for(const entry of doc.querySelectorAll('script[src]')){
-      const response=await fetch(entry.getAttribute('src'));
-      if(!response.ok)throw Error();
-      entry.removeAttribute('src');entry.textContent=await response.text();
+    const file=currentProject();
+    if(!valid(file))throw Error('invalid');
+    const blob=new Blob([JSON.stringify(file,null,2)+'\n'],{type:'application/json;charset=utf-8'});
+    const link=document.createElement('a');
+    link.href=URL.createObjectURL(blob);
+    link.download='TOP-Studio-'+new Date().toISOString().replace(/[:.]/g,'-')+'.json';
+    document.body.append(link);
+    try{link.click();}finally{
+      link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),60000);
     }
-    let data=doc.querySelector('#bundledLayout');
-    if(!data){data=document.createElement('script');data.type='application/json';data.id='bundledLayout';doc.querySelector('script').before(data);}
-    data.textContent=JSON.stringify(currentLayout()).replaceAll('<','\\u003c');
-    const url=URL.createObjectURL(new Blob(['<!doctype html>\n',doc.outerHTML],{type:'text/html;charset=utf-8'}));
-    const a=document.createElement('a');a.href=url;a.download='TOP-Studio-'+new Date().toISOString().replace(/[:.]/g,'-')+'.html';
-    document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
     showStatus('ready');
   }catch{showStatus('failed');}
-  finally{button.disabled=false;}
+};
+loadButton.onclick=()=>fileInput.click();
+fileInput.onchange=async()=>{
+  const file=fileInput.files[0];
+  fileInput.value='';
+  if(!file)return;
+  pendingProject=null;
+  loadButton.disabled=true;
+  document.querySelector('#fileName').textContent=file.name;
+  const summary=document.querySelector('#fileSummary');
+  summary.textContent='';
+  try{
+    const project=StudioModel.parseProject(await file.text());
+    const {totalLength,width,height}=project.room;
+    summary.textContent=[totalLength,width,height].join(' × ')+' '+tr('unit')+' · '+
+      tr('itemCount',{count:project.equipment.length});
+    loadMessage.textContent=tr('replaceNotice');
+    pendingProject=project;
+  }catch(error){
+    loadMessage.textContent=tr(error.message==='version'?'otherVersion':'invalidFile');
+  }finally{loadButton.disabled=false;}
+  fileDialog(pendingProject?'replacePlan':'loadFailed');
+};
+function dismissFile(){
+  pendingProject=null;
+  loadDialog.close();
 }
-document.querySelector('#exportHtml').onclick=exportHtml;
-document.querySelector('main').inert = true;
-openProject().finally(() => {document.querySelector('main').inert = false;});
+cancelLoad.onclick=dismissFile;
+loadDialog.oncancel=()=>{pendingProject=null;};
+acceptLoad.onclick=async()=>{
+  if(!pendingProject)return;
+  const project=pendingProject;
+  // Finish outstanding saves of the previous project. Imported files stay local.
+  acceptLoad.disabled=true;
+  await saveQueue;
+  acceptLoad.disabled=false;
+  if(pendingProject!==project)return;
+  serverRevision=null;
+  retrySave.hidden=true;
+  pointer=null;
+  statusText('');
+  itemError.textContent='';
+  applyLayout(project);
+  const view=project.view;
+  angle=view.angle;tilt=view.tilt;fullDivider=view.fullDivider;
+  dividerView.setAttribute('aria-pressed',String(fullDivider));
+  mode(view.topView,view.zoom);
+  sideTab(false);
+  document.querySelector('#inventory').scrollTop=0;
+  dismissFile();
+  showStatus('imported');
+};
+saveButton.disabled=loadButton.disabled=true;
+document.querySelector('main').inert=true;
+openProject().finally(()=>{
+  document.querySelector('main').inert=false;
+  saveButton.disabled=loadButton.disabled=false;
+});

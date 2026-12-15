@@ -69,9 +69,25 @@ header button{margin-left:0}
 #deleteDialog{width:min(420px,94vw);overflow-wrap:anywhere}
 #confirmDelete{background:#903d25;color:white}
 @media(max-width:600px){header{gap:8px;flex-wrap:wrap}header strong{font-size:18px}header button,#language{font-size:13px;padding:7px}#language{min-width:92px}}
-@media(max-width:410px){header strong{width:100%}#language{margin-left:0}header button{margin-left:auto}}
+.file-actions{display:flex;gap:8px}
+.file-actions button{white-space:nowrap;margin:0}
+#loadJson{color:#f4f8f3;background:transparent;border-color:#82998c}
+#loadJson:hover{background:#395848}
+#saveJson:hover{background:#fff}
+#loadDialog{width:min(440px,94vw);line-height:1.45}
+.file-details{margin:14px 0;background:#f1f5ee;border-radius:8px;padding:12px;overflow-wrap:anywhere}
+#fileSummary{color:var(--soft);font-size:14px}
+#fileSummary:not(:empty){margin-top:5px}
+#loadMessage{font-size:14px}
+@media(max-width:910px){header small{display:none}}
+@media(max-width:680px){header{flex-wrap:wrap;gap:10px}.file-actions{width:100%}.file-actions button{flex:1;font-size:13px;padding:8px 4px}}
+@media(max-width:350px){.file-actions{flex-wrap:wrap}}
 </style></head><body>
-<header><strong>TOP <span>Studio</span></strong><small data-i18n="title">Workshop planner</small><select id="language" aria-label="Language" data-aria-label="language" autocomplete="off"><option value="en" lang="en">English</option><option value="kk" lang="kk">Қазақша</option><option value="ru" lang="ru">Русский</option></select><button type="button" id="exportHtml" data-i18n="save">Save HTML ↓</button></header>
+<header><strong>TOP <span>Studio</span></strong><small data-i18n="title">Workshop planner</small><select id="language" aria-label="Language" data-aria-label="language" autocomplete="off"><option value="en" lang="en">English</option><option value="kk" lang="kk">Қазақша</option><option value="ru" lang="ru">Русский</option></select><div class="file-actions">
+<button type="button" id="loadJson" data-i18n="load" disabled>Load JSON ↑</button>
+<button type="button" id="saveJson" data-i18n="save" disabled>Save JSON ↓</button>
+<input type="file" accept=".json,application/json" id="jsonFile" hidden>
+</div></header>
 <main><div class="heading"><h1 data-i18n="room">Room</h1><div class="tabs" aria-label="View mode" data-aria-label="view"><button id="two" aria-pressed="true" data-i18n="plan">Top view</button><button id="three" aria-pressed="false" data-i18n="three">3D view</button></div></div>
 <div class="layout"><section class="view"><div class="stage"><canvas id="scene" tabindex="0" aria-label="Workshop floor plan with equipment" data-aria-label="scene"></canvas><div class="view-label" id="viewLabel"></div><button id="rotateMachine" class="on-object" hidden title="Rotate the selected item by 90°" data-title="rotate">↻ 90°</button><button id="dividerView" hidden type="button" aria-pressed="true" data-i18n="lower">Lower partition</button><div class="zoom"><button id="minus" aria-label="Zoom out" data-aria-label="out">−</button><button id="plus" aria-label="Zoom in" data-aria-label="in">+</button><button id="home" data-i18n="home">Reset view</button></div></div><div class="caption" id="hint"></div></section>
 <aside><div class="sideTabs" aria-label="Side panel" data-aria-label="panel"><button id="itemsTab" aria-pressed="true" data-i18n="equipment">Equipment</button><button id="settingsTab" aria-pressed="false" data-i18n="settings">Settings</button></div>
@@ -121,6 +137,13 @@ header button{margin-left:0}
 <p class="note" id="machineError" role="alert"></p>
 <div class="actions"><button type="button" id="cancelMachine" data-i18n="cancel">Cancel</button><button class="primary" type="submit" id="submitMachine" data-i18n="place">Add to plan</button></div>
 </form></dialog>
+<dialog id="loadDialog" aria-labelledby="loadHeading" aria-describedby="loadMessage">
+<h2 id="loadHeading"></h2>
+<div class="file-details"><strong id="fileName"></strong><p id="fileSummary"></p></div>
+<p id="loadMessage"></p>
+<div class="actions"><button id="cancelLoad" autofocus>Cancel</button>
+<button class="primary" id="acceptLoad" data-i18n="confirmLoad">Load plan</button></div>
+</dialog>
 <dialog id="deleteDialog" aria-labelledby="deletePrompt">
 <h3 id="deletePrompt"></h3>
 <div class="actions"><button id="cancelDelete" data-i18n="cancel">Cancel</button>

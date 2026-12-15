@@ -141,6 +141,40 @@ const StudioModel = (() => {
       }
     }
   }
-  return {normalizeLayout,templates,original,initialPositions,doors,centeredX,dividerDoors,bounds,roomConfig,roomError,valid,footprint,intersects,fits,freeSpot};
+  // Version 1 extends the existing project layout with the current camera.
+  // Unversioned layouts include the original metre-based archives.
+  const roomKeys=Object.keys(roomConfig());
+  function projectFile(layout,view){
+    return {format:'top-studio-room',version:1,unit:'mm',room:layout.room,
+      equipment:layout.equipment,placements:layout.placements,view};
+  }
+  function parseProject(text){
+    const data=JSON.parse(text.replace(/^\uFEFF/,''));
+    if(!data||typeof data!=='object'||Array.isArray(data))throw Error('invalid');
+    if('format' in data||'version' in data){
+      if(data.format!=='top-studio-room'||data.version!==1)throw Error('version');
+      if(data.unit!=='mm'||!data.view)throw Error('invalid');
+    }
+    const layout=normalizeLayout(data);
+    if(!layout||!valid(layout))throw Error('invalid');
+    if(data.unit==='mm'&&(!data.equipment||!roomKeys.every(k=>Object.hasOwn(data.room,k))))throw Error('invalid');
+    if(!roomKeys.some(k=>Object.hasOwn(layout.room,k)))throw Error('invalid');
+    const view=data.view??{topView:true,angle:1.03,tilt:.58,zoom:1,fullDivider:true};
+    if(typeof view.topView!=='boolean'||typeof view.fullDivider!=='boolean'||
+       !Number.isFinite(view.angle)||!within(view.tilt,.24,1.25)||!within(view.zoom,.65,2.6))throw Error('invalid');
+    // Import only fields used by the planner, never foreign widget state or markup.
+    const config=roomConfig(layout.room);
+    const room=Object.fromEntries(roomKeys.map(k=>[k,config[k]]));
+    const equipment=(layout.equipment??original).map(({id,name,label,length,depth,height})=>
+      ({id,name,label,length,depth,height}));
+    const placements={};
+    for(const {id} of equipment){
+      const {x,position,turns,zone,placed}=layout.placements[id];
+      placements[id]={x,position,turns,...(zone==='reception'?{zone}:{}),...(placed===false?{placed}:{})};
+    }
+    const {topView,angle,tilt,zoom,fullDivider}=view;
+    return projectFile({room,equipment,placements},{topView,angle,tilt,zoom,fullDivider});
+  }
+  return {projectFile,parseProject,normalizeLayout,templates,original,initialPositions,doors,centeredX,dividerDoors,bounds,roomConfig,roomError,valid,footprint,intersects,fits,freeSpot};
 })();
 if(typeof module!=='undefined')module.exports=StudioModel;
