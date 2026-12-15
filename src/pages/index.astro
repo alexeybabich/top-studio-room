@@ -6,6 +6,12 @@ import room from '../../dist/room.js?raw';
 import layout from '../../dist/layout.json';
 
 const [head, body] = template.split('</head><body>');
+const styles = head.slice(head.indexOf('<style>'));
+const canonical = 'https://workshop-planner.webflow.io/';
+const title = '3D Workshop Planner | TOP Studio';
+const description = 'Arrange equipment on a scaled 2D floor plan, explore the workshop in 3D and save layouts as JSON. Try the interactive planner in your browser.';
+const preview = new URL('workshop-planner-v1.png', canonical).href;
+const previewAlt = '3D cutaway of a print workshop with printers, an assembly table and two computer desks.';
 const markup = body.split('<script src="i18n.js">')[0];
 const data = JSON.stringify(layout).replaceAll('<', '\\u003c');
 const build = __WORKSHOP_BUILD__;
@@ -13,8 +19,35 @@ const build = __WORKSHOP_BUILD__;
 <!doctype html>
 <html lang="en">
   <head>
-    <Fragment set:html={head.split('<head>')[1]} />
-    <meta name="robots" content="noindex" />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta name="robots" content="noindex, max-image-preview:large" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="TOP Studio" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={preview} />
+    <meta property="og:image:secure_url" content={preview} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={previewAlt} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={preview} />
+    <meta name="twitter:image:alt" content={previewAlt} />
+    <meta name="theme-color" content="#20342a" />
+    <meta name="application-name" content="TOP Studio Workshop Planner" />
+    <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
+    <Fragment set:html={styles} />
   </head>
   <body>
     <Fragment set:html={markup} />
