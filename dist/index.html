@@ -20,7 +20,8 @@ aside{display:flex;flex-direction:column;padding:14px}
 .primary{background:var(--green);border-color:var(--green);color:#fff;font-weight:600}
 .primary:hover{background:#38684e}
 #addMachine,#form button{width:100%;padding:10px}
-#addMachine{margin-bottom:12px}
+#addMachine,#editPlan{margin-bottom:12px}
+#editPlan{width:100%}
 .items button{padding:9px;min-width:0;font-size:14px}
 .items span,#itemName{overflow-wrap:anywhere;min-width:0}
 .items b{min-width:25px;text-align:center}
@@ -93,10 +94,12 @@ header button{margin-left:0}
 <aside><div class="sideTabs" aria-label="Side panel" data-aria-label="panel"><button id="itemsTab" aria-pressed="true" data-i18n="equipment">Equipment</button><button id="settingsTab" aria-pressed="false" data-i18n="settings">Settings</button></div>
 <section id="inventory">
 <button class="primary" type="button" id="addMachine" data-i18n="add">Add equipment</button>
+<button type="button" id="editPlan" data-i18n="editItem" hidden>Edit equipment</button>
 <div id="info" class="info" hidden><h3 id="itemName"></h3><p class="size" id="itemSize"></p><small data-i18n="dims">Length × depth × height, mm</small>
 <p class="note" id="rotationStatus" role="status"></p>
-<div id="itemActions"><button id="editMachine" data-i18n="edit">Edit</button> <button id="copyMachine" data-i18n="copy">Duplicate</button>
-<button id="togglePlaced" type="button"></button> <button id="removeMachine" data-i18n="delete">Delete</button></div>
+<button id="editMachine" data-i18n="editItem">Edit equipment</button>
+<span id="itemActions"><button id="copyMachine" data-i18n="copy">Duplicate</button>
+<button id="togglePlaced" type="button"></button> <button id="removeMachine" data-i18n="delete">Delete</button></span>
 <p class="note" id="itemError" role="alert"></p></div>
 <div class="items" id="items"></div></section>
 <section id="settings" hidden><h2 data-i18n="room">Room</h2><form novalidate id="form"><div class="section"><label><span data-i18n="totalLength">Total length, mm</span><input name="totalLength" type="number" min="4000" max="100000" step="1" required></label><label><span data-i18n="width">Width, mm</span><input name="width" type="number" min="3000" max="100000" step="1" required></label><label><span data-i18n="roomHeight">Height, mm</span><input name="height" type="number" min="2100" max="8000" step="1" required></label><label><span data-i18n="receptionDepth">Reception depth, mm</span><input name="reception" type="number" min="1000" max="98000" step="1" required></label></div><div class="section"><strong><span data-i18n="workshop">Workshop</span><span aria-hidden="true"> · </span><span id="workshopSize"></span></strong></div>

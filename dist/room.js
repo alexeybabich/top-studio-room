@@ -520,7 +520,6 @@ function mode(isTop,initialZoom=1){
   document.querySelector('#two').setAttribute('aria-pressed',String(isTop));
   updateViewText();
   dividerView.hidden=isTop;
-  document.querySelector('#addMachine').hidden=!isTop;
   for(const button of machineButtons) button.classList.toggle('drag',isTop);
   canvas.style.cursor=isTop?'default':'grab';redraw();
 }
@@ -539,6 +538,7 @@ function refreshSelection(){
     button.querySelector('i').textContent=placements[button.dataset.machine]?.placed===false?'+':topView?'⠿':'';
   }
   document.querySelector('#info').hidden=!m;
+  document.querySelector('#editPlan').hidden=topView||!!m||!equipment.length;
   const placed=m && placements[m.id]?.placed!==false;
   rotateButton.hidden=!(topView && placed);
   if(!m)return;
@@ -546,7 +546,7 @@ function refreshSelection(){
   document.querySelector('#itemActions').hidden=!topView;
   document.querySelector('#itemSize').textContent=dimensions(m);
   document.querySelector('#rotationStatus').textContent=placed?(m.zone==='reception'?tr('reception'):tr('workshop'))+' · '+tr('rotation')+' '+(90*m.turns)+'°':tr('listed');
-  const toggle=document.querySelector('#togglePlaced');toggle.hidden=!topView;
+  const toggle=document.querySelector('#togglePlaced');
   toggle.textContent=placed?tr('unplace'):tr('replace');
   if(topView && placed){
     const [x,y]=project([m.x+m.w/2,0,m.z+m.d]);
@@ -624,9 +624,9 @@ function populate(name,values){
   for(const b of document.querySelectorAll('#palette button'))b.setAttribute('aria-pressed',String(b.dataset.type===name));
 }
 function beginEditor(action){
-  if(!topView)return;
   const item=equipment.find(item=>item.id===selectedId);
   if(action!=='add'&&!item)return;
+  if(!topView)mode(true);
   editing=action==='edit'?item:null;
   initialTurns=action==='add'?0:placements[item.id].turns;
   const palette=document.querySelector('#palette');
@@ -654,6 +654,10 @@ function beginEditor(action){
   if(action!=='add'){field('label').focus();field('label').select();}
 }
 document.querySelector('#addMachine').onclick=()=>beginEditor('add');
+document.querySelector('#editPlan').onclick=()=>{
+  mode(true);
+  machineButtons[0]?.focus({preventScroll:true});
+};
 document.querySelector('#editMachine').onclick=()=>beginEditor('edit');
 document.querySelector('#copyMachine').onclick=()=>beginEditor('copy');
 document.querySelector('#cancelMachine').onclick=document.querySelector('#closeDialog').onclick=()=>dialog.close();
