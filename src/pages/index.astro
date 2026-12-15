@@ -10,10 +10,7 @@ const styles = head.slice(head.indexOf('<style>'));
 const canonical = 'https://workshop-planner.webflow.io/';
 const title = '3D Workshop Planner | TOP Studio';
 const description = 'Arrange equipment on a scaled 2D floor plan, explore the workshop in 3D and save layouts as JSON. Try the interactive planner in your browser.';
-// Webflow Cloud supplies the public asset host at build time.
-const prefix = import.meta.env.ASSETS_PREFIX || import.meta.env.BASE_URL || '/';
-const assetBase = new URL(prefix.replace(/\/+$/, '') + '/', canonical);
-const asset = (name: string) => new URL(name, assetBase).href;
+const asset = (name: string) => new URL('share-' + name, canonical).href;
 const preview = asset('workshop-planner-v1.png');
 const previewAlt = '3D cutaway of a print workshop with printers, an assembly table and two computer desks.';
 const markup = body.split('<script src="i18n.js">')[0];
