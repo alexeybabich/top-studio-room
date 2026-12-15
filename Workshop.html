@@ -20,7 +20,8 @@ aside{display:flex;flex-direction:column;padding:14px}
 .primary{background:var(--green);border-color:var(--green);color:#fff;font-weight:600}
 .primary:hover{background:#38684e}
 #addMachine,#form button{width:100%;padding:10px}
-#addMachine{margin-bottom:12px}
+#addMachine,#editPlan{margin-bottom:12px}
+#editPlan{width:100%}
 .items button{padding:9px;min-width:0;font-size:14px}
 .items span,#itemName{overflow-wrap:anywhere;min-width:0}
 .items b{min-width:25px;text-align:center}
@@ -93,10 +94,12 @@ header button{margin-left:0}
 <aside><div class="sideTabs" aria-label="Side panel" data-aria-label="panel"><button id="itemsTab" aria-pressed="true" data-i18n="equipment">Equipment</button><button id="settingsTab" aria-pressed="false" data-i18n="settings">Settings</button></div>
 <section id="inventory">
 <button class="primary" type="button" id="addMachine" data-i18n="add">Add equipment</button>
+<button type="button" id="editPlan" data-i18n="editItem" hidden>Edit equipment</button>
 <div id="info" class="info" hidden><h3 id="itemName"></h3><p class="size" id="itemSize"></p><small data-i18n="dims">Length × depth × height, mm</small>
 <p class="note" id="rotationStatus" role="status"></p>
-<div id="itemActions"><button id="editMachine" data-i18n="edit">Edit</button> <button id="copyMachine" data-i18n="copy">Duplicate</button>
-<button id="togglePlaced" type="button"></button> <button id="removeMachine" data-i18n="delete">Delete</button></div>
+<button id="editMachine" data-i18n="editItem">Edit equipment</button>
+<span id="itemActions"><button id="copyMachine" data-i18n="copy">Duplicate</button>
+<button id="togglePlaced" type="button"></button> <button id="removeMachine" data-i18n="delete">Delete</button></span>
 <p class="note" id="itemError" role="alert"></p></div>
 <div class="items" id="items"></div></section>
 <section id="settings" hidden><h2 data-i18n="room">Room</h2><form novalidate id="form"><div class="section"><label><span data-i18n="totalLength">Total length, mm</span><input name="totalLength" type="number" min="4000" max="100000" step="1" required></label><label><span data-i18n="width">Width, mm</span><input name="width" type="number" min="3000" max="100000" step="1" required></label><label><span data-i18n="roomHeight">Height, mm</span><input name="height" type="number" min="2100" max="8000" step="1" required></label><label><span data-i18n="receptionDepth">Reception depth, mm</span><input name="reception" type="number" min="1000" max="98000" step="1" required></label></div><div class="section"><strong><span data-i18n="workshop">Workshop</span><span aria-hidden="true"> · </span><span id="workshopSize"></span></strong></div>
@@ -221,7 +224,7 @@ const StudioI18n = (() => {
     overlap: ["Check equipment dimensions and placement. Items overlap or extend beyond their zone.","Жабдықтардың өлшемі мен орнын тексеріңіз. Кейбірі қабаттасқан немесе аймақ шегінен шығып кеткен.","Проверь размеры и положение оборудования. Есть пересечение или выход за границы зоны."],
     cutaway: ["3D · Cutaway","3D · Қима көрініс","3D · стены в разрезе"],
     planHint: ["Drag an item from the list or move it on the plan.","Нысанды тізімнен жоспарға сүйреп әкеліңіз немесе жоспарда жылжытыңыз.","Перетащи предмет из списка или передвинь его на плане."],
-    orbitHint: ["Drag to orbit. Select an item to see its dimensions.","Көріністі бұру үшін сүйреңіз. Өлшемдерін көру үшін нысанды таңдаңыз.","Перетаскивай для обзора. Нажми на станок, чтобы узнать его габариты."],
+    orbitHint: ["Drag to orbit. Select an item to see its dimensions. Adding or editing equipment switches to Top view.","Көріністі бұру үшін сүйреңіз. Өлшемдерін көру үшін нысанды таңдаңыз. Жабдықты қосқанда немесе өзгерткенде жоспар үстінен көрсетіледі.","Перетаскивай для обзора. Выбери предмет, чтобы увидеть размеры. При добавлении и изменении оборудования включается вид сверху."],
     rotation: ["Rotation","Бұрылу бұрышы","Поворот"],
     listed: ["In equipment list","Жабдықтар тізімінде","В списке оборудования"],
     unplace: ["Remove from plan","Жоспардан алып тастау","Убрать с плана"],
@@ -1015,7 +1018,6 @@ function mode(isTop,initialZoom=1){
   document.querySelector('#two').setAttribute('aria-pressed',String(isTop));
   updateViewText();
   dividerView.hidden=isTop;
-  document.querySelector('#addMachine').hidden=!isTop;
   for(const button of machineButtons) button.classList.toggle('drag',isTop);
   canvas.style.cursor=isTop?'default':'grab';redraw();
 }
@@ -1034,6 +1036,7 @@ function refreshSelection(){
     button.querySelector('i').textContent=placements[button.dataset.machine]?.placed===false?'+':topView?'⠿':'';
   }
   document.querySelector('#info').hidden=!m;
+  document.querySelector('#editPlan').hidden=topView||!!m||!equipment.length;
   const placed=m && placements[m.id]?.placed!==false;
   rotateButton.hidden=!(topView && placed);
   if(!m)return;
@@ -1041,7 +1044,7 @@ function refreshSelection(){
   document.querySelector('#itemActions').hidden=!topView;
   document.querySelector('#itemSize').textContent=dimensions(m);
   document.querySelector('#rotationStatus').textContent=placed?(m.zone==='reception'?tr('reception'):tr('workshop'))+' · '+tr('rotation')+' '+(90*m.turns)+'°':tr('listed');
-  const toggle=document.querySelector('#togglePlaced');toggle.hidden=!topView;
+  const toggle=document.querySelector('#togglePlaced');
   toggle.textContent=placed?tr('unplace'):tr('replace');
   if(topView && placed){
     const [x,y]=project([m.x+m.w/2,0,m.z+m.d]);
@@ -1119,9 +1122,9 @@ function populate(name,values){
   for(const b of document.querySelectorAll('#palette button'))b.setAttribute('aria-pressed',String(b.dataset.type===name));
 }
 function beginEditor(action){
-  if(!topView)return;
   const item=equipment.find(item=>item.id===selectedId);
   if(action!=='add'&&!item)return;
+  if(!topView)mode(true);
   editing=action==='edit'?item:null;
   initialTurns=action==='add'?0:placements[item.id].turns;
   const palette=document.querySelector('#palette');
@@ -1149,6 +1152,10 @@ function beginEditor(action){
   if(action!=='add'){field('label').focus();field('label').select();}
 }
 document.querySelector('#addMachine').onclick=()=>beginEditor('add');
+document.querySelector('#editPlan').onclick=()=>{
+  mode(true);
+  machineButtons[0]?.focus({preventScroll:true});
+};
 document.querySelector('#editMachine').onclick=()=>beginEditor('edit');
 document.querySelector('#copyMachine').onclick=()=>beginEditor('copy');
 document.querySelector('#cancelMachine').onclick=document.querySelector('#closeDialog').onclick=()=>dialog.close();
