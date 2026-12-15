@@ -115,3 +115,23 @@ test('millimetre increments in room, openings and equipment survive JSON export'
   data.equipment[0].length+=0.5;
   assert.ok(!model.valid(data));
 });
+
+test('all interface keys resolve in English, Kazakh and Russian',()=>{
+  const fs=require('node:fs');
+  const {tr,switchTo}=require('./dist/i18n.js');
+  const html=fs.readFileSync(__dirname+'/dist/index.html','utf8');
+  const script=fs.readFileSync(__dirname+'/dist/room.js','utf8');
+  const keys=[...Object.keys(model.templates),
+    ...Array.from(html.matchAll(/data-(?:i18n|aria-label|title)="(\w+)"/g),m=>m[1]),
+    ...Array.from(script.matchAll(/(?:tr|showStatus)\('(\w+)'/g),m=>m[1])];
+  assert.equal(tr('room'),'Room');
+  assert.match(html,/value="en".*value="kk".*value="ru"/);
+  for(const [language,unit] of [['en','mm'],['kk','мм'],['ru','мм']]){
+    switchTo(language);
+    for(const key of new Set(keys))assert.ok(tr(key,{name:'Test'}).trim(),key);
+    const message=model.roomError({...model.roomConfig(),secondW:4200},tr);
+    assert.ok(message.includes(tr('second'))&&message.includes('6500 '+unit));
+    assert.equal(tr('unit'),unit);
+  }
+  assert.equal(switchTo('unknown'),'en');
+});

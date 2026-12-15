@@ -82,7 +82,7 @@ http.createServer(async (req,res) => {
       await task;
       return;
     }
-    const files = {'/':'index.html','/index.html':'index.html','/model.js':'model.js','/room.js':'room.js','/layout.json':'layout.json','/api/layout':'layout.json'};
+    const files = {'/':'index.html','/index.html':'index.html','/i18n.js':'i18n.js','/model.js':'model.js','/room.js':'room.js','/layout.json':'layout.json','/api/layout':'layout.json'};
     if (req.method !== 'GET' || !Object.hasOwn(files,path)) { res.writeHead(404).end(); return; }
     const name = files[path];
     const bytes = await readFile(new URL(name,dist));

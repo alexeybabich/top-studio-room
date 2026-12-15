@@ -1,7 +1,7 @@
 <!doctype html>
-<html lang="ru"><head>
+<html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>TOP Studio · План мастерской</title>
+<title>TOP Studio · Workshop planner</title>
 <style>
 :root{color-scheme:light;--ink:#24342c;--soft:#66756b;--line:#d6ded6;--green:#294d3a;--paper:#f7f8f4}
 *{box-sizing:border-box}[hidden]{display:none!important}
@@ -58,58 +58,197 @@ dialog .heading button{font-size:20px;padding:3px 9px;border:0}
 #zone{font:inherit;color:inherit;padding:7px;border:1px solid var(--line);border-radius:6px;background:white;margin-left:10px}
 @media(min-width:560px){dialog{width:540px}#palette{grid-template-columns:repeat(5,1fr)}}
 @media(max-width:440px){.view-label{max-width:100px}}
+#language{margin-left:auto;min-width:110px;padding:8px 10px;border-radius:7px;border:1px solid #63796e;font:inherit;background:#20342a;color:white;cursor:pointer}
+#language:focus-visible{outline:2px solid #edf3df;outline-offset:2px}
+header button{margin-left:0}
+#addMachine::before{content:'＋ '}
+#form .triple input{display:block}
+#form .triple label{font-size:12px}
+#form .section>label input{flex-shrink:0}
+#form .door-tools{flex-wrap:wrap}
+#deleteDialog{width:min(420px,94vw);overflow-wrap:anywhere}
+#confirmDelete{background:#903d25;color:white}
+@media(max-width:600px){header{gap:8px;flex-wrap:wrap}header strong{font-size:18px}header button,#language{font-size:13px;padding:7px}#language{min-width:92px}}
+@media(max-width:410px){header strong{width:100%}#language{margin-left:0}header button{margin-left:auto}}
 </style></head><body>
-<header><strong>TOP <span>Studio</span></strong><small>План мастерской</small><button type="button" id="exportHtml">Сохранить HTML ↓</button></header>
-<main><div class="heading"><h1>Помещение</h1><div class="tabs" aria-label="Вид модели"><button id="two" aria-pressed="true">План сверху</button><button id="three" aria-pressed="false">3D-модель</button></div></div>
-<div class="layout"><section class="view"><div class="stage"><canvas id="scene" tabindex="0" aria-label="План мастерской с оборудованием"></canvas><div class="view-label" id="viewLabel"></div><button id="rotateMachine" class="on-object" hidden title="Повернуть выбранный предмет на 90°">↻ 90°</button><button id="dividerView" hidden type="button" aria-pressed="true">Снизить перегородку</button><div class="zoom"><button id="minus" aria-label="Уменьшить">−</button><button id="plus" aria-label="Увеличить">+</button><button id="home">Общий вид</button></div></div><div class="caption" id="hint"></div></section>
-<aside><div class="sideTabs" aria-label="Панель"><button id="itemsTab" aria-pressed="true">Оборудование</button><button id="settingsTab" aria-pressed="false">Настройки</button></div>
+<header><strong>TOP <span>Studio</span></strong><small data-i18n="title">Workshop planner</small><select id="language" aria-label="Language" data-aria-label="language" autocomplete="off"><option value="en" lang="en">English</option><option value="kk" lang="kk">Қазақша</option><option value="ru" lang="ru">Русский</option></select><button type="button" id="exportHtml" data-i18n="save">Save HTML ↓</button></header>
+<main><div class="heading"><h1 data-i18n="room">Room</h1><div class="tabs" aria-label="View mode" data-aria-label="view"><button id="two" aria-pressed="true" data-i18n="plan">Top view</button><button id="three" aria-pressed="false" data-i18n="three">3D view</button></div></div>
+<div class="layout"><section class="view"><div class="stage"><canvas id="scene" tabindex="0" aria-label="Workshop floor plan with equipment" data-aria-label="scene"></canvas><div class="view-label" id="viewLabel"></div><button id="rotateMachine" class="on-object" hidden title="Rotate the selected item by 90°" data-title="rotate">↻ 90°</button><button id="dividerView" hidden type="button" aria-pressed="true" data-i18n="lower">Lower partition</button><div class="zoom"><button id="minus" aria-label="Zoom out" data-aria-label="out">−</button><button id="plus" aria-label="Zoom in" data-aria-label="in">+</button><button id="home" data-i18n="home">Reset view</button></div></div><div class="caption" id="hint"></div></section>
+<aside><div class="sideTabs" aria-label="Side panel" data-aria-label="panel"><button id="itemsTab" aria-pressed="true" data-i18n="equipment">Equipment</button><button id="settingsTab" aria-pressed="false" data-i18n="settings">Settings</button></div>
 <section id="inventory">
-<button class="primary" type="button" id="addMachine">＋ Добавить оборудование</button>
-<div id="info" class="info" hidden><h3 id="itemName"></h3><p class="size" id="itemSize"></p><small>Длина × глубина × высота, мм</small>
+<button class="primary" type="button" id="addMachine" data-i18n="add">Add equipment</button>
+<div id="info" class="info" hidden><h3 id="itemName"></h3><p class="size" id="itemSize"></p><small data-i18n="dims">Length × depth × height, mm</small>
 <p class="note" id="rotationStatus" role="status"></p>
-<div id="itemActions"><button id="editMachine">Изменить</button> <button id="copyMachine">Создать копию</button>
-<button id="togglePlaced" type="button"></button> <button id="removeMachine">Удалить</button></div>
+<div id="itemActions"><button id="editMachine" data-i18n="edit">Edit</button> <button id="copyMachine" data-i18n="copy">Duplicate</button>
+<button id="togglePlaced" type="button"></button> <button id="removeMachine" data-i18n="delete">Delete</button></div>
 <p class="note" id="itemError" role="alert"></p></div>
 <div class="items" id="items"></div></section>
-<section id="settings" hidden><h2>Помещение</h2><form id="form"><div class="section"><label>Общая длина, мм<input name="totalLength" type="number" min="4000" max="100000" step="1" required></label><label>Ширина, мм<input name="width" type="number" min="3000" max="100000" step="1" required></label><label>Высота, мм<input name="height" type="number" min="2100" max="8000" step="1" required></label><label>Глубина ресепшна, мм<input name="reception" type="number" min="1000" max="98000" step="1" required></label></div><div class="section"><strong>Цех · <span id="workshopSize"></span></strong></div>
-<div class="section"><h2>Проёмы, мм</h2><p class="note">Отступ от левой стены до начала проёма, если смотреть от входа в сторону цеха.</p>
-<fieldset><legend>Вход с улицы</legend><div class="pair triple">
-<label>Слева, мм<input name="frontX" type="number" min="0" step="1" required></label>
-<label>Ширина, мм<input name="frontW" type="number" min="300" step="1" required></label>
-<label>Высота, мм<input name="frontH" type="number" min="300" step="1" required></label>
+<section id="settings" hidden><h2 data-i18n="room">Room</h2><form novalidate id="form"><div class="section"><label><span data-i18n="totalLength">Total length, mm</span><input name="totalLength" type="number" min="4000" max="100000" step="1" required></label><label><span data-i18n="width">Width, mm</span><input name="width" type="number" min="3000" max="100000" step="1" required></label><label><span data-i18n="roomHeight">Height, mm</span><input name="height" type="number" min="2100" max="8000" step="1" required></label><label><span data-i18n="receptionDepth">Reception depth, mm</span><input name="reception" type="number" min="1000" max="98000" step="1" required></label></div><div class="section"><strong><span data-i18n="workshop">Workshop</span><span aria-hidden="true"> · </span><span id="workshopSize"></span></strong></div>
+<div class="section"><h2 data-i18n="openings">Openings, mm</h2><p class="note" data-i18n="offsetHelp">Measure from the left wall to the start of the opening, facing the workshop from the entrance.</p>
+<fieldset><legend data-i18n="front">Street entrance</legend><div class="pair triple">
+<label><span data-i18n="left">Left gap, mm</span><input name="frontX" type="number" min="0" step="1" required></label>
+<label><span data-i18n="width">Width, mm</span><input name="frontW" type="number" min="300" step="1" required></label>
+<label><span data-i18n="roomHeight">Height, mm</span><input name="frontH" type="number" min="300" step="1" required></label>
 </div></fieldset>
-<fieldset><legend>Дверь из ресепшна в цех</legend><div class="pair triple">
-<label>Слева, мм<input name="gateX" type="number" min="0" step="1" required></label>
-<label>Ширина, мм<input name="gateW" type="number" min="300" step="1" required></label>
-<label>Высота, мм<input name="gateH" type="number" min="300" step="1" required></label>
+<fieldset><legend data-i18n="gate">Door from reception to workshop</legend><div class="pair triple">
+<label><span data-i18n="left">Left gap, mm</span><input name="gateX" type="number" min="0" step="1" required></label>
+<label><span data-i18n="width">Width, mm</span><input name="gateW" type="number" min="300" step="1" required></label>
+<label><span data-i18n="roomHeight">Height, mm</span><input name="gateH" type="number" min="300" step="1" required></label>
 </div></fieldset>
-<fieldset><legend>Второй вход в перегородке</legend><div class="pair triple">
-<label>Слева, мм<input name="secondX" type="number" min="0" step="1" required></label>
-<label>Ширина, мм<input name="secondW" type="number" min="0" step="1" required></label>
-<label>Высота, мм<input name="secondH" type="number" min="300" step="1" required></label>
-</div><div class="door-tools"><button type="button" id="matchDoor" title="Скопировать ширину и отступ уличного входа">Как у входа с улицы</button><button type="button" id="alignDoor" title="Только выровнять по центру уличного входа">По центру</button></div><p class="note">Ширина 0 мм скрывает второй вход.</p></fieldset>
-<fieldset><legend>Задний проём</legend><div class="pair triple">
-<label>Слева, мм<input name="rearX" type="number" min="0" step="1" required></label>
-<label>Ширина, мм<input name="rearW" type="number" min="300" step="1" required></label>
-<label>Высота, мм<input name="rearH" type="number" min="300" step="1" required></label>
+<fieldset><legend data-i18n="second">Second opening in partition</legend><div class="pair triple">
+<label><span data-i18n="left">Left gap, mm</span><input name="secondX" type="number" min="0" step="1" required></label>
+<label><span data-i18n="width">Width, mm</span><input name="secondW" type="number" min="0" step="1" required></label>
+<label><span data-i18n="roomHeight">Height, mm</span><input name="secondH" type="number" min="300" step="1" required></label>
+</div><div class="door-tools"><button type="button" id="matchDoor" title="Copy the width and left offset of the street entrance" data-title="matchTip" data-i18n="match">Match entrance</button><button type="button" id="alignDoor" title="Align the centers of both openings" data-title="centerTip" data-i18n="center">Center</button></div><p class="note" data-i18n="hideTip">Set the width to 0 mm to hide the second opening.</p></fieldset>
+<fieldset><legend data-i18n="rear">Rear opening</legend><div class="pair triple">
+<label><span data-i18n="left">Left gap, mm</span><input name="rearX" type="number" min="0" step="1" required></label>
+<label><span data-i18n="width">Width, mm</span><input name="rearW" type="number" min="300" step="1" required></label>
+<label><span data-i18n="roomHeight">Height, mm</span><input name="rearH" type="number" min="300" step="1" required></label>
 </div></fieldset></div>
-<button class="primary" type="submit">Применить размеры</button></form><p class="note" id="status" role="status"></p></section></aside></div>
-<div class="foot"><span id="planStatus" role="status"></span><button id="retrySave" hidden>Повторить сохранение</button><span id="fitNote" hidden></span></div></main><div id="ghost" class="ghost" hidden></div>
+<button class="primary" type="submit" data-i18n="applySize">Apply dimensions</button></form><p class="note" id="status" role="status"></p></section></aside></div>
+<div class="foot"><span id="planStatus" role="status"></span><button id="retrySave" hidden data-i18n="retry">Retry save</button><span id="fitNote" hidden></span></div></main><div id="ghost" class="ghost" hidden></div>
 <dialog id="machineDialog" aria-labelledby="machineHeading">
-<form id="machineForm">
-<div class="heading"><h2 id="machineHeading">Добавить оборудование</h2><button type="button" id="closeDialog" aria-label="Закрыть">×</button></div>
-<div id="palette" role="group" aria-label="Шаблоны оборудования"></div>
-<label>Зона<select id="zone"><option value="workshop">Цех</option><option value="reception">Ресепшн</option></select></label>
-<label>Название<input name="label" maxlength="80" required></label>
-<fieldset><legend>Габариты корпуса, мм</legend><div class="triple">
-<label>Длина<input type="number" name="length" min="10" max="100000" step="1" required></label>
-<label>Глубина<input type="number" name="depth" min="10" max="100000" step="1" required></label>
-<label>Высота<input type="number" name="height" min="10" max="8000" step="1" required></label>
+<form novalidate id="machineForm">
+<div class="heading"><h2 id="machineHeading" data-i18n="add">Add equipment</h2><button type="button" id="closeDialog" aria-label="Close" data-aria-label="close">×</button></div>
+<div id="palette" role="group" aria-label="Equipment templates" data-aria-label="templates"></div>
+<label><span data-i18n="zone">Zone</span><select id="zone"><option value="workshop" data-i18n="workshop">Workshop</option><option value="reception" data-i18n="reception">Reception</option></select></label>
+<label><span data-i18n="name">Name</span><input name="label" maxlength="80" required></label>
+<fieldset><legend data-i18n="body">Overall dimensions, mm</legend><div class="triple">
+<label><span data-i18n="length">Length</span><input type="number" name="length" min="10" max="100000" step="1" required></label>
+<label><span data-i18n="depth">Depth</span><input type="number" name="depth" min="10" max="100000" step="1" required></label>
+<label><span data-i18n="height">Height</span><input type="number" name="height" min="10" max="8000" step="1" required></label>
 </div></fieldset>
 <p class="note" id="machineError" role="alert"></p>
-<div class="actions"><button type="button" id="cancelMachine">Отмена</button><button class="primary" type="submit" id="submitMachine">Добавить на план</button></div>
+<div class="actions"><button type="button" id="cancelMachine" data-i18n="cancel">Cancel</button><button class="primary" type="submit" id="submitMachine" data-i18n="place">Add to plan</button></div>
 </form></dialog>
+<dialog id="deleteDialog" aria-labelledby="deletePrompt">
+<h3 id="deletePrompt"></h3>
+<div class="actions"><button id="cancelDelete" data-i18n="cancel">Cancel</button>
+<button id="confirmDelete" data-i18n="delete">Delete</button></div>
+</dialog>
 <script type="application/json" id="bundledLayout">{"room":{"totalLength":11600,"width":6500,"reception":2400,"height":2600,"gateX":250,"gateW":880,"gateH":2020,"frontX":2470,"frontW":1885,"frontH":2020,"rearX":4160,"rearW":860,"rearH":2020,"secondW":1885,"secondH":2020,"secondX":2470},"placements":{"1":{"x":188,"position":0.9369554372313159,"turns":0},"2":{"x":3906,"position":0.09620604577296787,"turns":1},"3":{"x":4032,"position":0.25965216048521206,"turns":1},"4":{"x":4078,"position":0.5960772975167505,"turns":2},"5":{"x":2506,"position":0.9190469835069447,"turns":0},"6":{"x":4750,"position":0.3,"turns":2,"zone":"reception"},"7":{"x":5245,"position":0.79,"turns":2,"zone":"reception"}},"equipment":[{"id":1,"name":"laser","label":"CO₂-лазер","length":2050,"depth":1500,"height":1100},{"id":2,"name":"printer","label":"Рулонный принтер","length":2150,"depth":800,"height":1250},{"id":3,"name":"laminator","label":"Ручной ламинатор","length":1650,"depth":650,"height":1150},{"id":4,"name":"table","label":"Монтажный стол","length":2500,"depth":1300,"height":900},{"id":5,"name":"uvPrinter","label":"УФ-принтер","length":1300,"depth":1050,"height":1397},{"id":6,"name":"desk","label":"Компьютерный стол","length":1400,"depth":700,"height":750},{"id":7,"name":"chair","label":"Компьютерное кресло","length":650,"depth":650,"height":1150}],"unit":"mm"}</script>
+<script>'use strict';
+// Each row follows the language selector order. Only UI strings belong here.
+const StudioI18n = (() => {
+  const languages=['en','kk','ru'];
+  const messages={
+    title: ["Workshop planner","Шеберхана жоспары","План мастерской"],
+    save: ["Save HTML ↓","HTML сақтау ↓","Сохранить HTML ↓"],
+    room: ["Room","Бөлме","Помещение"],
+    view: ["View mode","Көрініс режимі","Вид модели"],
+    plan: ["Top view","Үстінен көрініс","План сверху"],
+    three: ["3D view","3D көрініс","3D-модель"],
+    scene: ["Workshop floor plan with equipment","Жабдықтар көрсетілген шеберхана жоспары","План мастерской с оборудованием"],
+    rotate: ["Rotate the selected item by 90°","Таңдалған нысанды 90°-қа бұру","Повернуть выбранный предмет на 90°"],
+    lower: ["Lower partition","Қалқаны аласарту","Снизить перегородку"],
+    raise: ["Show full partition","Қалқаны толық көрсету","Показать перегородку"],
+    out: ["Zoom out","Кішірейту","Уменьшить"],
+    in: ["Zoom in","Үлкейту","Увеличить"],
+    home: ["Reset view","Бастапқы көрініс","Общий вид"],
+    panel: ["Side panel","Бүйірлік тақта","Панель"],
+    equipment: ["Equipment","Жабдықтар","Оборудование"],
+    settings: ["Settings","Баптаулар","Настройки"],
+    add: ["Add equipment","Жабдық қосу","Добавить оборудование"],
+    dims: ["Length × depth × height, mm","Ұзындығы × тереңдігі × биіктігі, мм","Длина × глубина × высота, мм"],
+    edit: ["Edit","Өзгерту","Изменить"],
+    copy: ["Duplicate","Көшірме жасау","Создать копию"],
+    delete: ["Delete","Жою","Удалить"],
+    totalLength: ["Total length, mm","Жалпы ұзындығы, мм","Общая длина, мм"],
+    width: ["Width, mm","Ені, мм","Ширина, мм"],
+    roomHeight: ["Height, mm","Биіктігі, мм","Высота, мм"],
+    receptionDepth: ["Reception depth, mm","Қабылдау аймағының тереңдігі, мм","Глубина ресепшна, мм"],
+    workshop: ["Workshop","Цех","Цех"],
+    openings: ["Openings, mm","Ойықтар, мм","Проёмы, мм"],
+    offsetHelp: ["Measure from the left wall to the start of the opening, facing the workshop from the entrance.","Кіреберістен цехқа қарап тұрып, сол жақ қабырғадан ойықтың шетіне дейінгі қашықтықты өлшеңіз.","Отступ от левой стены до начала проёма, если смотреть от входа в сторону цеха."],
+    front: ["Street entrance","Көшеден кіретін есік","Вход с улицы"],
+    left: ["Left gap, mm","Сол жақ, мм","Слева, мм"],
+    gate: ["Door from reception to workshop","Қабылдау аймағынан цехқа кіретін есік","Дверь из ресепшна в цех"],
+    second: ["Second opening in partition","Қалқадағы екінші ойық","Второй вход в перегородке"],
+    matchTip: ["Copy the width and left offset of the street entrance","Сыртқы есіктің енін және сол жақтан арақашықтығын көшіру","Скопировать ширину и отступ уличного входа"],
+    match: ["Match entrance","Кіреберістей ету","Как у входа с улицы"],
+    centerTip: ["Align the centers of both openings","Екі ойықтың ортасын бір сызыққа келтіру","Выровнять по центру уличного входа"],
+    center: ["Center","Ортаға келтіру","По центру"],
+    hideTip: ["Set the width to 0 mm to hide the second opening.","Екінші ойықты жасыру үшін енін 0 мм деп белгілеңіз.","Ширина 0 мм скрывает второй вход."],
+    rear: ["Rear opening","Артқы ойық","Задний проём"],
+    applySize: ["Apply dimensions","Өлшемдерді қолдану","Применить размеры"],
+    retry: ["Retry save","Қайта сақтау","Повторить сохранение"],
+    close: ["Close","Жабу","Закрыть"],
+    templates: ["Equipment templates","Жабдық үлгілері","Шаблоны оборудования"],
+    zone: ["Zone","Аймақ","Зона"],
+    reception: ["Reception","Қабылдау","Ресепшн"],
+    name: ["Name","Атауы","Название"],
+    body: ["Overall dimensions, mm","Габариттік өлшемдері, мм","Габариты корпуса, мм"],
+    length: ["Length","Ұзындығы","Длина"],
+    depth: ["Depth","Тереңдігі","Глубина"],
+    height: ["Height","Биіктігі","Высота"],
+    cancel: ["Cancel","Бас тарту","Отмена"],
+    place: ["Add to plan","Жоспарға қосу","Добавить на план"],
+    applied: ["Dimensions updated.","Өлшемдер жаңартылды.","Размеры применены."],
+    unit: ["mm","мм","мм"],
+    overlap: ["Check equipment dimensions and placement. Items overlap or extend beyond their zone.","Жабдықтардың өлшемі мен орнын тексеріңіз. Кейбірі қабаттасқан немесе аймақ шегінен шығып кеткен.","Проверь размеры и положение оборудования. Есть пересечение или выход за границы зоны."],
+    cutaway: ["3D · Cutaway","3D · Қима көрініс","3D · стены в разрезе"],
+    planHint: ["Drag an item from the list or move it on the plan.","Нысанды тізімнен жоспарға сүйреп әкеліңіз немесе жоспарда жылжытыңыз.","Перетащи предмет из списка или передвинь его на плане."],
+    orbitHint: ["Drag to orbit. Select an item to see its dimensions.","Көріністі бұру үшін сүйреңіз. Өлшемдерін көру үшін нысанды таңдаңыз.","Перетаскивай для обзора. Нажми на станок, чтобы узнать его габариты."],
+    rotation: ["Rotation","Бұрылу бұрышы","Поворот"],
+    listed: ["In equipment list","Жабдықтар тізімінде","В списке оборудования"],
+    unplace: ["Remove from plan","Жоспардан алып тастау","Убрать с плана"],
+    replace: ["Place on plan","Жоспарға қою","Поставить на план"],
+    editItem: ["Edit equipment","Жабдықты өзгерту","Изменить оборудование"],
+    apply: ["Apply","Қолдану","Применить"],
+    suffix: ["copy","көшірме","копия"],
+    enterName: ["Enter a name.","Атауын енгізіңіз.","Введи название."],
+    noFit: ["The item does not fit in this zone. Check its dimensions or choose another zone.","Жабдық бұл аймаққа сыймайды. Өлшемдерін тексеріңіз немесе басқа аймақты таңдаңыз.","Предмет не помещается в выбранной зоне. Проверь габариты или выбери другую зону."],
+    turnFirst: ["This item does not fit in its current orientation. Rotate it on the plan first.","Нысан бұл қалыпта сыймайды. Алдымен оны жоспарда бұрыңыз.","В текущем положении предмет не помещается. Сначала поверни его на плане."],
+    full: ["No free space in this zone. Choose another zone or change the dimensions.","Бұл аймақта бос орын жоқ. Басқа аймақты таңдаңыз немесе өлшемдерді өзгертіңіз.","В этой зоне нет свободного места. Выбери другую зону или измени размеры."],
+    confirm: ["Delete “{name}” from this project?","«{name}» нысанын жобадан жоясыз ба?","Удалить «{name}» из проекта?"],
+    noSpace: ["No free space found.","Бос орын табылмады.","Не удалось найти свободное место."],
+    noTurn: ["There is not enough room to rotate this item.","Нысанды бұруға орын жеткіліксіз.","Для поворота не хватает места между стенами."],
+    saving: ["Saving layout…","Жоспар сақталып жатыр…","Сохраняю расстановку…"],
+    conflict: ["The layout changed in another tab. Use “Save HTML” to keep your version, then reload to see the saved project.","Жоспар басқа қойындыда өзгерді. Өз нұсқаңызды «HTML сақтау» арқылы сақтап, жобаны көру үшін бетті жаңартыңыз.","План изменён в другой вкладке. Сохрани свою версию кнопкой «Сохранить HTML». Обнови страницу, чтобы открыть сохранённый проект."],
+    local: ["Layout saved to Git on this computer.","Жоспар осы компьютердегі Git репозиторийіне сақталды.","Расстановка сохранена в Git на этом компьютере."],
+    disk: ["Layout saved to disk. Git commit failed.","Жоспар файлға сақталды. Git коммитін жасау мүмкін болмады.","Расстановка записана в файл. Создать коммит пока не удалось."],
+    pending: ["Saved locally. Waiting to sync with GitHub.","Осы компьютерде сақталды. GitHub-пен синхрондау күтілуде.","Коммит сохранён на компьютере. Отправка в GitHub ожидает подключения."],
+    synced: ["Layout saved to GitHub.","Жоспар GitHub-та сақталды.","Расстановка сохранена в GitHub."],
+    offline: ["Server unavailable. Save your changes as HTML.","Сервер қолжетімсіз. Өзгерістерді HTML түрінде сақтаңыз.","Сервер недоступен. Сохрани изменения в HTML."],
+    standalone: ["Offline file · Save changes as HTML.","Дербес файл · Өзгерістерді HTML түрінде сақтауға болады.","Автономный файл · изменения можно сохранить в HTML."],
+    loaded: ["Layout loaded from project.","Жоспар жобадан жүктелді.","Расстановка загружена из проекта."],
+    portable: ["You can save changes as HTML.","Өзгерістерді HTML түрінде сақтауға болады.","Изменения можно сохранить в HTML."],
+    fallback: ["Saved layout unavailable. Showing the default layout.","Сақталған жоспар қолжетімсіз. Бастапқы жоспар көрсетілді.","Сохранённая конфигурация недоступна. Показана исходная модель."],
+    ready: ["HTML file ready to download.","HTML файлы жүктеп алуға дайын.","HTML подготовлен к скачиванию."],
+    failed: ["Could not prepare the HTML file. Try again.","HTML файлын дайындау мүмкін болмады. Қайталап көріңіз.","Не удалось подготовить HTML. Попробуй сохранить ещё раз."],
+    laser: ["CO₂ laser","CO₂ лазері","CO₂-лазер"],
+    printer: ["Roll printer","Орамды принтер","Рулонный принтер"],
+    laminator: ["Manual laminator","Қол ламинаторы","Ручной ламинатор"],
+    table: ["Assembly table","Құрастыру үстелі","Монтажный стол"],
+    uvPrinter: ["UV printer","УК-принтер","УФ-принтер"],
+    plotter: ["Cutting plotter","Кескіш плоттер","Режущий плоттер"],
+    rack: ["Shelving unit","Сөре","Стеллаж"],
+    desk: ["Computer desk","Компьютер үстелі","Компьютерный стол"],
+    chair: ["Office chair","Кеңсе креслосы","Компьютерное кресло"],
+    custom: ["Custom item","Өзге нысан","Свой предмет"],
+    language: ["Language","Тіл","Язык"],
+    whole: ["Enter dimensions and offsets in whole millimeters.","Өлшемдер мен арақашықтықтарды бүтін миллиметрмен енгізіңіз.","Укажи размеры и отступы в целых миллиметрах."],
+    roomRange: ["Check the room length, width and height.","Бөлменің ұзындығын, енін және биіктігін тексеріңіз.","Проверь длину, ширину и высоту помещения."],
+    minShop: ["Leave at least 2000 mm for the workshop.","Цехтың ұзындығы кемінде 2000 мм болуы керек.","Оставь для цеха не менее 2000 мм длины."],
+    doorHeight: ["{door} — height must be between 300 mm and ceiling height.","{door} — биіктігі кемінде 300 мм болуы және төбеден аспауы керек.","{door} — высота должна быть от 300 мм до высоты потолка."],
+    doorWidth: ["{door} — minimum width is 300 mm.","{door} — ені кемінде 300 мм болуы керек.","{door} — укажи ширину от 300 мм."],
+    doorOutside: ["{door} extends past the wall. The left gap and width combined must not exceed {width} mm.","{door} қабырға шегінен шығады. Сол жақтағы арақашықтық пен еннің қосындысы {width} мм-ден аспауы керек.","{door} выходит за стену. Сумма отступа и ширины должна быть не больше {width} мм."],
+    doorOverlap: ["The partition openings overlap. Adjust the width or left gap.","Қалқадағы ойықтар қабаттасады. Енін немесе сол жақтан арақашықтығын өзгертіңіз.","Два проёма в перегородке пересекаются. Измени ширину или отступ."],
+    itemRange: ["Enter whole millimeters. Length and depth must be 10–100000 mm and height 10–8000 mm.","Өлшемдерді бүтін миллиметрмен енгізіңіз. Ұзындығы мен тереңдігі 10–100000 мм, биіктігі 10–8000 мм болуы керек.","Введи целые миллиметры. Длина и глубина от 10 до 100000 мм, высота от 10 до 8000 мм."]
+  };
+  let language='en';
+  function tr(key,vars={}){
+    const pattern=messages[key][languages.indexOf(language)];
+    return pattern.replace(/\{(\w+)\}/g,(_,name)=>String(vars[name]));
+  }
+  function switchTo(code){
+    language=languages.includes(code)?code:'en';
+    return language;
+  }
+  return {tr,switchTo};
+})();
+if(typeof module!=='undefined')module.exports=StudioI18n;
+</script>
 <script>'use strict';
 // Shared by the browser, the portable viewer and the Node save endpoint. Lengths and offsets are in millimetres. Placement.position is a fraction of free depth.
 const StudioModel = (() => {
@@ -156,23 +295,22 @@ const StudioModel = (() => {
       .map(k=>({x:s[k+'X'],w:s[k+'W'],h:s[k+'H']})).sort((a,b)=>a.x-b.x);
   }
   const within=(v,a,b)=>Number.isFinite(v)&&v>=a&&v<=b;
-  function roomError(room){
+  function roomError(room,translate=key=>key){
     const {totalLength,width,height,reception}=room;
-    if(!Object.keys(roomConfig()).every(k=>Number.isInteger(room[k])))return 'Укажи размеры и отступы в целых миллиметрах.';
+    if(!Object.keys(roomConfig()).every(k=>Number.isInteger(room[k])))return translate('whole');
     if(!within(totalLength,4000,100000)||!within(width,3000,100000)||!within(height,2100,8000))
-      return 'Проверь длину, ширину и высоту помещения.';
-    if(!within(reception,1000,totalLength-2000))return 'Оставь для цеха не менее 2000 мм длины.';
+      return translate('roomRange');
+    if(!within(reception,1000,totalLength-2000))return translate('minShop');
     for(const key of doors){
       const x=room[key+'X'],w=room[key+'W'];
-      const title={gate:'Дверь в цех',front:'Вход',rear:'Задний проём',second:'Второй вход'}[key];
-      if(!within(room[key+'H'],300,height))return title+' — высота должна быть от 300 мм до высоты потолка.';
+      if(!within(room[key+'H'],300,height))return translate('doorHeight',{door:translate(key)});
       if(key==='second'&&w===0&&within(x,0,100000))continue;
-      if(!Number.isFinite(w)||w<300)return title+' — укажи ширину от 300 мм.';
+      if(!Number.isFinite(w)||w<300)return translate('doorWidth',{door:translate(key)});
       if(!within(x,0,width-w)){
-        return title+' выходит за стену. Сумма отступа и ширины должна быть не больше '+width+' мм.';
+        return translate('doorOutside',{door:translate(key),width});
       }
     }
-    if(room.secondW&&overlapDoors(room))return 'Два проёма в перегородке пересекаются. Измени ширину или отступ.';
+    if(room.secondW&&overlapDoors(room))return translate('doorOverlap');
     return '';
   }
   // Files without a unit marker predate the move to mm. Never scale a marked file twice.
@@ -266,6 +404,30 @@ const initialDocument = document.documentElement.cloneNode(true);
 const bundled=JSON.parse(document.querySelector('#bundledLayout')?.textContent||'null');
 const localProject=!bundled&&location.hostname==='127.0.0.1';
 const {normalizeLayout,dividerDoors,bounds,centeredX,templates,original,initialPositions,roomConfig,roomError,valid,footprint,intersects,fits,freeSpot}=StudioModel;
+const {tr,switchTo}=StudioI18n;
+const language=document.querySelector('#language');
+// Keep the stored label stable across languages. Custom names are user data.
+const copySuffix=' · копия';
+function displayName(name,label){
+  const base=templates[name].label;
+  if(label===base)return tr(name);
+  if(label.startsWith(base+copySuffix)){
+    const tail=label.slice(base.length);
+    if(!tail.replaceAll(copySuffix,''))return tr(name)+tail.replaceAll(copySuffix,' · '+tr('suffix'));
+  }
+
+  return label;
+}
+function itemName(m){return displayName(m.name,m.label);}
+function localizePage(code){
+  language.value=document.documentElement.lang=switchTo(code);
+  document.title='TOP Studio · '+tr('title');
+  for(const el of document.querySelectorAll('[data-i18n]'))el.textContent=tr(el.dataset.i18n);
+  for(const attr of ['title','aria-label']){
+    for(const el of document.querySelectorAll('[data-'+attr+']'))el.setAttribute(attr,tr(el.getAttribute('data-'+attr)));
+  }
+}
+localizePage('en');
 const defaults=roomConfig();
 function roomSizes(values){
   const room=roomConfig(values);
@@ -292,18 +454,18 @@ document.querySelector('#alignDoor').onclick=()=>{
 form.onsubmit=e=>{
   e.preventDefault();
   const next=Object.fromEntries(Object.keys(defaults).map(k=>[k,readSetting(k)]));
-  const error=roomError(next);
+  const error=roomError(next,tr);
   if(error){statusText(error);return;}
   sizes=roomSizes(next);
   for(const m of machines())placements[m.id].x=m.x;
-  statusText('Размеры применены.');persistProject();redraw();
+  statusText(tr('applied'));persistProject();redraw();
 };
 function statusText(s){
   const el=document.querySelector('#status');
-  el.textContent=s;el.style.color=s==='Размеры применены.'?'var(--green)':'';
+  el.textContent=s;el.style.color=s===tr('applied')?'var(--green)':'';
   if(s)el.scrollIntoView({block:'nearest'});
 }
-const mm = n => n + ' мм';
+const mm = n => n + ' '+tr('unit');
 let angle=1.03, tilt=.58, zoom=1, topView=false, pointer=null;
 let scale, ox, oy, cw, ch, depth, midX, midZ;
 function raw(x,y,z) {
@@ -422,7 +584,7 @@ const dividerView=document.querySelector('#dividerView');
 dividerView.onclick=()=>{
   fullDivider=!fullDivider;
   dividerView.setAttribute('aria-pressed',String(fullDivider));
-  dividerView.textContent=fullDivider?'Снизить перегородку':'Показать перегородку';
+  dividerView.textContent=fullDivider?tr('lower'):tr('raise');
   redraw();
 };
 function partition(){
@@ -505,8 +667,8 @@ function renderList(){
     b.innerHTML='<b></b><span></span><i aria-hidden="true"></i>';
     b.querySelector('b').textContent=m.id;
     const small=document.createElement('small');
-    small.textContent=dimensions(m)+' мм';
-    b.querySelector('span').append(m.label,small);
+    small.textContent=dimensions(m)+' '+tr('unit');
+    b.querySelector('span').append(itemName(m),small);
     b.classList.toggle('drag',topView);
     bindMachine(b,m);
     return b;
@@ -644,7 +806,7 @@ function drawMachines(){
     items.slice(i+1).some(b=>intersects(a,b)));
   const note=document.querySelector('#fitNote');
   note.hidden=!overlap;
-  note.textContent=overlap?'Проверь размеры и положение оборудования. Есть пересечение или выход за границы зоны.':'';
+  note.textContent=overlap?tr('overlap'):'';
   faces=[];hitFaces=[];
   const frontNear=Math.cos(angle)>0;
   const near=m=>(m.zone==='reception')===frontNear;
@@ -694,14 +856,27 @@ function redraw(){
   floor(f,0,r,600,'#f4f4ed','#b8c0b6');floor(w,r,r+l,400,'#d2c9b5','#aca693');
   faces=[];
   if(topView)plan();else architecture();
-  if(topView)tag('Ресепшн',[f*.53,40,r*.53]);
+  if(topView)tag(tr('reception'),[f*.53,40,r*.53]);
   drawMachines();refreshSelection();
 }
+function updateViewText(){
+  dividerView.textContent=tr(fullDivider?'lower':'raise');
+  document.querySelector('#viewLabel').textContent=tr(topView?'plan':'cutaway');
+  document.querySelector('#hint').textContent=tr(topView?'planHint':'orbitHint');
+}
+language.onchange=()=>{
+  localizePage(language.value);
+  updateViewText();
+  statusText('');
+  itemError.textContent='';
+  document.querySelector('#palette').replaceChildren();
+  renderList();
+  redraw();
+};
 function mode(isTop){
   topView=isTop;zoom=1;document.querySelector('#three').setAttribute('aria-pressed',String(!isTop));
   document.querySelector('#two').setAttribute('aria-pressed',String(isTop));
-  document.querySelector('#viewLabel').textContent=isTop?'План сверху':'3D · стены в разрезе';
-  document.querySelector('#hint').textContent=isTop?'Перетащи предмет из списка или передвинь его на плане.':'Перетаскивай для обзора. Нажми на станок, чтобы узнать его габариты.';
+  updateViewText();
   dividerView.hidden=isTop;
   document.querySelector('#addMachine').hidden=!isTop;
   for(const button of machineButtons) button.classList.toggle('drag',isTop);
@@ -725,12 +900,12 @@ function refreshSelection(){
   const placed=m && placements[m.id]?.placed!==false;
   rotateButton.hidden=!(topView && placed);
   if(!m)return;
-  document.querySelector('#itemName').textContent=m.label;
+  document.querySelector('#itemName').textContent=itemName(m);
   document.querySelector('#itemActions').hidden=!topView;
   document.querySelector('#itemSize').textContent=dimensions(m);
-  document.querySelector('#rotationStatus').textContent=placed?(m.zone==='reception'?'Ресепшн':'Цех')+' · Поворот '+(90*m.turns)+'°':'В списке оборудования';
+  document.querySelector('#rotationStatus').textContent=placed?(m.zone==='reception'?tr('reception'):tr('workshop'))+' · '+tr('rotation')+' '+(90*m.turns)+'°':tr('listed');
   const toggle=document.querySelector('#togglePlaced');toggle.hidden=!topView;
-  toggle.textContent=placed?'Убрать с плана':'Поставить на план';
+  toggle.textContent=placed?tr('unplace'):tr('replace');
   if(topView && placed){
     const [x,y]=project([m.x+m.w/2,0,m.z+m.d]);
     rotateButton.style.left=Math.max(34,Math.min(cw-34,x))+'px';
@@ -763,7 +938,7 @@ const machineForm=document.querySelector('#machineForm');
 const errorText=document.querySelector('#machineError');
 const itemError=document.querySelector('#itemError');
 const field=name=>machineForm.elements.namedItem(name);
-let editing=null,chosen=null,initialTurns=0;
+let initialLabel,editing=null,chosen=null,initialTurns=0;
 
 // Render the same model as in the scene, in an independent thumbnail projection.
 function thumbnail(name){
@@ -801,7 +976,8 @@ function populate(name,values){
   chosen=name;errorText.textContent='';
   zoneField.value=values.id?(placements[values.id].zone??'workshop'):
     (name==='desk'||name==='chair'?'reception':'workshop');
-  field('label').value=values.label;
+  initialLabel=values.label;
+  field('label').value=displayName(name,initialLabel);
   for(const key of ['length','depth','height'])field(key).value=values[key];
   for(const b of document.querySelectorAll('#palette button'))b.setAttribute('aria-pressed',String(b.dataset.type===name));
 }
@@ -817,15 +993,15 @@ function beginEditor(action){
     for(const [key,t] of Object.entries(templates)){
       const b=document.createElement('button');
       b.type='button';b.dataset.type=key;
-      b.append(thumbnail(key),t.label);
+      b.append(thumbnail(key),tr(key));
       b.onclick=()=>populate(key,t);
       palette.append(b);
     }
   }
-  document.querySelector('#machineHeading').textContent={add:'Добавить оборудование',edit:'Изменить оборудование',copy:'Создать копию'}[action];
-  document.querySelector('#submitMachine').textContent=editing?'Применить':'Добавить на план';
+  document.querySelector('#machineHeading').textContent={add:tr('add'),edit:tr('editItem'),copy:tr('copy')}[action];
+  document.querySelector('#submitMachine').textContent=editing?tr('apply'):tr('place');
   if(action==='add')populate('printer',templates.printer);
-  else populate(item.name,action==='copy'?{...item,label:item.label.slice(0,71)+' · копия'}:item);
+  else populate(item.name,action==='copy'?{...item,label:item.label.slice(0,69)+(item.label===templates[item.name].label||item.label.startsWith(templates[item.name].label+copySuffix)?copySuffix:' · '+tr('suffix'))}:item);
   dialog.showModal();
   if(action!=='add'){field('label').focus();field('label').select();}
 }
@@ -842,25 +1018,28 @@ machineForm.onsubmit=e=>{
   e.preventDefault();
   if(!topView)return;
   const label=field('label').value.trim();
-  if(!label){errorText.textContent='Введи название.';return;}
+  if(!label){errorText.textContent=tr('enterName');return;}
   const id=editing?.id??(Math.max(0,...equipment.map(m=>m.id))+1);
-  const item={id,name:chosen,label};
+  const item={id,name:chosen,label:label===displayName(chosen,initialLabel)?initialLabel:label};
   for(const k of ['length','depth','height'])item[k]=field(k).valueAsNumber;
+  if(![item.length,item.depth,item.height].every(n=>Number.isInteger(n)&&n>=10&&n<=100000)||item.height>8000){
+    errorText.textContent=tr('itemRange');return;
+  }
   const zone=zoneField.value;
   const m=footprint({...item,zone},initialTurns);
   if(!fits(m,sizes)&&!fits(footprint(m,(initialTurns+1)%4),sizes)){
-    errorText.textContent='Предмет не помещается в выбранной зоне. Проверь габариты или выбери другую зону.';return;
+    errorText.textContent=tr('noFit');return;
   }
   const old=editing&&machines().find(o=>o.id===id);
   if(old&&old.zone===zone){
     if(!fits(m,sizes)){
-      errorText.textContent='В текущем положении предмет не помещается. Сначала поверни его на плане.';return;
+      errorText.textContent=tr('turnFirst');return;
     }
     if(placements[id].placed!==false&&(m.w!==old.w||m.d!==old.d))
       place(m,old.x+(old.w-m.w)/2,old.z+(old.d-m.d)/2);
   }else{
     const spot=findPlace(item,initialTurns,zone);
-    if(!spot){errorText.textContent='В этой зоне нет свободного места. Выбери другую зону или измени размеры.';return;}
+    if(!spot){errorText.textContent=tr('full');return;}
     const hidden=placements[id]?.placed===false;
     place(spot,spot.x,spot.z);zoom=1;
     if(hidden)placements[id].placed=false;
@@ -869,9 +1048,18 @@ machineForm.onsubmit=e=>{
   else equipment.push(item);
   dialog.close();renderList();selectMachine(id);persistProject();
 };
+const deleteDialog=document.querySelector('#deleteDialog');
+document.querySelector('#cancelDelete').onclick=()=>deleteDialog.close();
 document.querySelector('#removeMachine').onclick=()=>{
   const item=equipment.find(m=>m.id===selectedId);
-  if(!topView||!item||!confirm('Удалить «'+item.label+'» из проекта?'))return;
+  if(!topView||!item)return;
+  document.querySelector('#deletePrompt').textContent=tr('confirm',{name:itemName(item)});
+  deleteDialog.showModal();
+};
+document.querySelector('#confirmDelete').onclick=()=>{
+  deleteDialog.close();
+  const item=equipment.find(m=>m.id===selectedId);
+  if(!topView||!item)return;
   delete placements[item.id];equipment=equipment.filter(m=>m.id!==item.id);
   renderList();selectMachine(null);persistProject();
 };
@@ -881,7 +1069,7 @@ document.querySelector('#togglePlaced').onclick=()=>{
   if(placements[m.id]?.placed===false){
     const occupied=machines().some(o=>o.id!==m.id&&placements[o.id].placed!==false&&intersects(m,o));
     const spot=fits(m,sizes)&&!occupied?m:findPlace(m,m.turns);
-    if(!spot){itemError.textContent='Не удалось найти свободное место.';return;}
+    if(!spot){itemError.textContent=tr('noSpace');return;}
     place(spot,spot.x,spot.z);
   }
   else placements[m.id]={...placements[m.id],placed:false};
@@ -900,7 +1088,7 @@ function bindMachine(button,item){
     if(!drag||e.pointerId!==drag.id)return;
     if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>4)drag.moved=true;
     if(!drag.moved)return;
-    ghost.hidden=false;ghost.textContent=item.label;
+    ghost.hidden=false;ghost.textContent=itemName(item);
     ghost.style.left=e.clientX+'px';ghost.style.top=e.clientY+'px';
   };
   button.onpointerup=e=>{
@@ -924,7 +1112,7 @@ rotateButton.onclick=()=>{
   const {start,length}=bounds(sizes,m.zone);
   const freeZ=length-newDepth;
   if(freeZ< -1e-8 || newWidth>sizes.width+1e-8){
-    document.querySelector('#rotationStatus').textContent='Для поворота не хватает места между стенами.';
+    document.querySelector('#rotationStatus').textContent=tr('noTurn');
     return;
   }
   const x=Math.max(0,Math.min(sizes.width-newWidth,Math.round(m.x+(m.w-newWidth)/2)));
@@ -1005,6 +1193,10 @@ function currentLayout() {
 }
 
 const planStatus = document.querySelector('#planStatus');
+function showStatus(key){
+  planStatus.dataset.i18n=key;
+  planStatus.textContent=tr(key);
+}
 const retrySave = document.querySelector('#retrySave');
 let serverRevision = null;
 let saveQueue = Promise.resolve();
@@ -1020,7 +1212,7 @@ function applyLayout(input) {
 function persistProject() {
   if (!serverRevision) return;
   const snapshot = JSON.stringify(currentLayout());
-  planStatus.textContent = 'Сохраняю расстановку…';
+  showStatus('saving');
   saveQueue = saveQueue.then(async () => {
     if (hasConflict) return;
     try {
@@ -1028,40 +1220,34 @@ function persistProject() {
         'Content-Type':'application/json','If-Match':serverRevision}, body:snapshot});
       if (response.status === 409) {
         hasConflict = true;
-        planStatus.textContent = 'План изменён в другой вкладке. Сохрани свою версию кнопкой «Сохранить HTML». Обнови страницу, чтобы открыть сохранённый проект.';
+        showStatus('conflict');
         retrySave.hidden = true;
         return;
       }
       if (!response.ok) throw Error();
       serverRevision = response.headers.get('ETag');
       const {state} = await response.json();
-      const messages = {
-        local:'Расстановка сохранена в Git на этом компьютере.',
-        disk:'Расстановка записана в файл. Создать коммит пока не удалось.',
-        pending:'Коммит сохранён на компьютере. Отправка в GitHub ожидает подключения.',
-        synced:'Расстановка сохранена в GitHub.'
-      };
-      planStatus.textContent = messages[state];
+      showStatus(state);
       retrySave.hidden = state !== 'pending' && state !== 'disk';
     } catch {
-      planStatus.textContent = 'Сервер недоступен. Сохрани изменения в HTML.';
+      showStatus('offline');
       retrySave.hidden = false;
     }
   });
 }
 retrySave.onclick = persistProject;
 async function openProject() {
-  if(valid(bundled)){applyLayout(bundled);planStatus.textContent='Автономный файл · изменения можно сохранить в HTML.';return;}
+  if(valid(bundled)){applyLayout(bundled);showStatus('standalone');return;}
   for(const path of (localProject?['/api/layout','./layout.json']:['./layout.json'])){
     try{
       const response=await fetch(path,{cache:'no-store'});
       if(!response.ok)continue;
       const layout=await response.json();if(!valid(layout))continue;
       if(path==='/api/layout')serverRevision=response.headers.get('ETag');
-      applyLayout(layout);planStatus.textContent=serverRevision?'Расстановка загружена из проекта.':'Изменения можно сохранить в HTML.';return;
+      applyLayout(layout);showStatus(serverRevision?'loaded':'portable');return;
     }catch{}
   }
-  planStatus.textContent='Сохранённая конфигурация недоступна. Показана исходная модель.';
+  showStatus('fallback');
 }
 async function exportHtml(){
   const button=document.querySelector('#exportHtml');button.disabled=true;
@@ -1078,8 +1264,8 @@ async function exportHtml(){
     const url=URL.createObjectURL(new Blob(['<!doctype html>\n',doc.outerHTML],{type:'text/html;charset=utf-8'}));
     const a=document.createElement('a');a.href=url;a.download='TOP-Studio-'+new Date().toISOString().replace(/[:.]/g,'-')+'.html';
     document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
-    planStatus.textContent='HTML подготовлен к скачиванию.';
-  }catch{planStatus.textContent='Не удалось подготовить HTML. Попробуй сохранить ещё раз.';}
+    showStatus('ready');
+  }catch{showStatus('failed');}
   finally{button.disabled=false;}
 }
 document.querySelector('#exportHtml').onclick=exportHtml;
