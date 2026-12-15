@@ -2,13 +2,13 @@
 
 This repository contains the first stable version of Workshop Planner. The next generation will be developed in a separate repository.
 
-[Open the live demo](https://workshop-planner.webflow.io/) · [Download the offline planner](https://github.com/alexeybabich/top-studio-room/raw/refs/heads/main/Workshop.html) · [Open in GitHub Codespaces](https://codespaces.new/alexeybabich/top-studio-room?quickstart=1)
+[Open the live demo](https://workshop-planner.webflow.io/) · [Download the offline planner](https://github.com/alexeybabich/workshop-planner/raw/refs/heads/main/Workshop.html) · [Open in GitHub Codespaces](https://codespaces.new/alexeybabich/workshop-planner?quickstart=1)
 
 Workshop Planner is a browser-based 2D and 3D layout tool for a print and signage studio. It helps the team decide where to place printers, worktables and desks before moving equipment into the building.
 
 The demo models an **11,600 × 6,500 mm** space with a **2,600 mm** ceiling. A partition separates reception from the workshop. Both views use the same room dimensions and equipment positions, so a change on the floor plan carries over to the 3D view.
 
-The initial 3D view shows 13 items, including two computer workstations, a cutting plotter and three shelving units. The online and offline editions open with the same camera angle and partition height.
+The initial 3D view shows 11 items, including a computer workstation, a cutting plotter, two shelving units and a partition beside the desk. The online and offline editions open with the same camera angle and partition height.
 
 ## Try it in a minute
 
@@ -64,7 +64,7 @@ Version 1 files use `format: "top-studio-room"`, `version: 1` and `unit: "mm"`. 
 
 In each placement, `x` is the offset from the left wall in millimeters. The unitless `position` value runs from 0 to 1 across the remaining depth of the zone after subtracting the item’s footprint. This keeps the item in the same relative position when the room changes size. Each `turns` step represents 90°.
 
-[Demo layout](dist/layout.json) · [Archived layouts](layouts/) · [Layout history](https://github.com/alexeybabich/top-studio-room/commits/main/dist/layout.json)
+[Demo layout](dist/layout.json) · [Archived layouts](layouts/) · [Layout history](https://github.com/alexeybabich/workshop-planner/commits/main/dist/layout.json)
 
 The importer also accepts older layout files without a unit marker and converts their dimensions to millimeters. To inspect a past revision, open its commit in the layout history and browse the files at that revision. Download `Workshop.html` if that revision includes it.
 
