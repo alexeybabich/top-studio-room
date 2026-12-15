@@ -1,4 +1,4 @@
-# TOP Studio · Workshop Planner
+# TOP Studio · Workshop Planner v1.0.0
 
 This repository contains the first stable version of Workshop Planner. The next generation will be developed in a separate repository.
 
